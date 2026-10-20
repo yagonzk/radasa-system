@@ -6,7 +6,7 @@ import { useEffect } from "react";
  * não suporta as colunas, cada <tr> passa a ser exibido como um cartão.
  * Não modifica dados, ordenação, filtros ou ações.
  */
-const EXCLUDED_TABLES = ".romaneios-list-table, .bi-v3__table, [data-radasa-native-table]";
+const EXCLUDED_TABLES = ".romaneios-list-table, .bi-v3__table, [data-radasa-native-table], [role='grid'], .rdp-month_grid";
 
 function getColumnHeadings(table: HTMLTableElement): string[] {
   const header = table.tHead?.rows[0];
@@ -53,7 +53,16 @@ function applyLabels(table: HTMLTableElement, headings: string[]) {
 export function updateAdaptiveTables(root: ParentNode = document) {
   const tables = root.querySelectorAll<HTMLTableElement>("table");
   for (const table of Array.from(tables)) {
-    if (table.matches(EXCLUDED_TABLES) || table.closest(".bi-v3__desktop-table") || table.closest(".romaneios-list-container")) continue;
+    // Calendarios (react-day-picker) possuem <table> interno: nunca devem virar cartoes.
+    // Tabelas operacionais marcadas como nativas preservam colunas e scroll horizontal.
+    if (
+      table.matches(EXCLUDED_TABLES) ||
+      table.closest(".bi-v3__desktop-table, .romaneios-list-container, [data-slot='calendar'], .rdp-root")
+    ) {
+      table.classList.remove("radasa-adaptive-card");
+      table.parentElement?.classList.remove("radasa-adaptive-container");
+      continue;
+    }
     const headings = getColumnHeadings(table);
     if (headings.length < 3) continue;
     const container = table.parentElement;

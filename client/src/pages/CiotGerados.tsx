@@ -238,7 +238,7 @@ export default function CiotGeradosPage() {
 
         <div className="overflow-hidden rounded-xl border bg-card">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1050px] text-sm">
+            <table data-radasa-native-table className="w-full min-w-[1050px] table-auto text-sm">
               <thead className="border-b bg-muted/50">
                 <tr>
                   <th className="px-4 py-3 text-left">ID / CIOT</th>
