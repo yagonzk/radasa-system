@@ -27,6 +27,7 @@ import {
 import { Plus, Trash2, MapPin, Route, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { expandirViagensFechamento } from "@/lib/fechamentoViagem";
+import { valorComissaoDeViagemRegistrada } from "@/lib/comissao";
 
 interface FechamentoFormProps {
   open: boolean;
@@ -223,11 +224,26 @@ export default function FechamentoForm({
 
   const motoristaSelecionado = motoristas.find((motorista) => motorista.id === motoristaId);
   const salarioFixo = Number(motoristaSelecionado?.salarioBase || 0);
-  const valorComissoes = viagens.reduce((sum, v) => {
+  const valorPorViagem = (v: ViagemFechamento) => {
     const local = locais.find((l) => l.id === v.localId);
-    return sum + (local ? local.valorComissao : 0);
-  }, 0);
-  const valorTotalHolerite = salarioFixo + valorComissoes;
+    return local ? valorComissaoDeViagemRegistrada({
+      motoristaId, viagensCadastradas,
+      cidade: local.cidade, uf: local.uf, valorLegado: local.valorComissaoLegado ?? local.valorComissao,
+      localCreatedAt: local.createdAt, dataViagem: v.dataViagem || dataFim,
+    }) : 0;
+  };
+  const selecionadas = (rows: ViagemFechamento[]) => rows.map((v) =>
+    [v.localId, v.quantidade, v.dataViagem || ""].join("|")).sort().join(";");
+  const fechamentoIntacto = Boolean(editingFechamento)
+    && editingFechamento!.motoristaId === motoristaId
+    && editingFechamento!.dataInicio === dataInicio
+    && editingFechamento!.dataFim === dataFim
+    && selecionadas(viagens) === selecionadas(expandirViagensFechamento(editingFechamento!, viagensCadastradas, locais).map(({ localId, dataViagem }) => ({localId, dataViagem, quantidade: 1})));
+  const valorComissoes = fechamentoIntacto
+    ? Number(editingFechamento!.valorComissoes)
+    : viagens.reduce((sum, v) => sum + valorPorViagem(v) * Number(v.quantidade || 1), 0);
+  const valorTotalHolerite = fechamentoIntacto ? Number(editingFechamento!.valorTotal) : salarioFixo + valorComissoes;
+  const somenteTotalHistorico = fechamentoIntacto && Math.abs(viagens.reduce((sum, v) => sum + valorPorViagem(v), 0) - Number(editingFechamento!.valorComissoes)) > 0.005;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -323,7 +339,7 @@ export default function FechamentoForm({
                   <p className="text-sm font-semibold">Acertos carregados automaticamente</p>
                   <p className="text-xs text-muted-foreground">{autoResumo}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Regra: Colniza R$ 350,00 · cidades do Pará R$ 300,00 · demais cidades R$ 275,00.
+                    Regra: Colniza R$ 350,00 · Pará R$ 300,00 · Outros R$ 275,00 até 30/09 e R$ 300,00 desde 01/10/2026.
                   </p>
                 </div>
               </div>
@@ -369,7 +385,7 @@ export default function FechamentoForm({
               <div className="grid gap-2 xl:grid-cols-2">
                 {viagens.map((viagem, index) => {
                   const local = locais.find((l) => l.id === viagem.localId);
-                  const subtotal = local ? local.valorComissao : 0;
+                  const subtotal = local ? valorPorViagem(viagem) : 0;
                   return (
                     <div
                       key={`${viagem.dataViagem || "manual"}-${viagem.localId}-${index}`}
@@ -396,14 +412,14 @@ export default function FechamentoForm({
                           <SelectContent>
                             {locais.map((l) => (
                               <SelectItem key={l.id} value={l.id}>
-                                {l.cidade} — {formatBRL(l.valorComissao)}
+                                {l.cidade} — {formatBRL(valorComissaoDeViagemRegistrada({ motoristaId, viagensCadastradas, cidade: l.cidade, uf: l.uf, valorLegado: l.valorComissaoLegado ?? l.valorComissao, localCreatedAt: l.createdAt, dataViagem: viagem.dataViagem || dataFim }))}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="w-24 whitespace-nowrap text-right text-sm font-semibold text-foreground">
-                        {formatBRL(subtotal)}
+                        {somenteTotalHistorico ? "Histórico" : formatBRL(subtotal)}
                       </div>
                       <button
                         type="button"
@@ -419,11 +435,12 @@ export default function FechamentoForm({
             )}
           </div>
 
+          {somenteTotalHistorico && <p className="text-xs text-muted-foreground">Holerite já registrado: os valores consolidados permanecem preservados; os valores individuais não foram armazenados no histórico.</p>}
           {/* Resumo do holerite */}
           <div className="grid gap-2 rounded-lg border border-border bg-muted/20 p-3 sm:grid-cols-3">
             <div className="rounded-md bg-background px-3 py-2">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Salário Fixo</div>
-              <div className="mt-1 text-lg font-bold text-foreground">{formatBRL(salarioFixo)}</div>
+              <div className="mt-1 text-lg font-bold text-foreground">{formatBRL(fechamentoIntacto ? Number(editingFechamento!.salarioFixo) : salarioFixo)}</div>
             </div>
             <div className="rounded-md bg-background px-3 py-2">
               <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Comissões</div>

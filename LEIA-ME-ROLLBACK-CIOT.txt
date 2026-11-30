@@ -1,0 +1,45 @@
+RADASA SYSTEM — ROLLBACK SELETIVO DO CIOT (ANTES DO DESTINO MAIS DISTANTE)
+
+O QUE SERA RESTAURADO
+- A tela de gerar CIOT para a versao que ja tinha importacao XML automatica,
+  a regra B119 e a impressao personalizada/automatica, mas AINDA NAO
+  procurava o CT-e mais distante.
+- Os testes anteriores dessa mesma tela.
+- Remove os arquivos de suporte e testes introduzidos SOMENTE para a
+  funcionalidade de destino predominante (V1, V2, V3 e V4).
+
+NAO MUDA
+- Banco Neon, notas fiscais, romaneios, CIOTs ja emitidos,
+  backend ANTT, autenticação, resiliencia NF-e, outros modulos, Cloudflare.
+- Nao executa deploy sozinho.
+
+REQUISITO
+- Backup de uma instalacao V1 ou V3 do destino predominante na pasta
+  _backups-radasa. Este backup JA FOI CRIADO no seu computador pela V3
+  conforme o log anterior:
+  _backups-radasa/ciot-destinatario-v3-2026-10-22T18-30-22-826Z
+- Se o backup nao estiver la, o instalador aborta sem adivinhar arquivos.
+
+INSTALAR (PowerShell)
+  cd "C:\Users\yago\Downloads\Radasa-System-Cloudflare-v1.4"
+  Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\RADASA-CIOT-ROLLBACK-ANTES-DESTINO-DISTANTE.zip" -DestinationPath "." -Force
+
+  node .\REVERTER-RADASA-CIOT-ANTES-DESTINO-DISTANTE.mjs --verificar
+  node .\REVERTER-RADASA-CIOT-ANTES-DESTINO-DISTANTE.mjs
+  if ($LASTEXITCODE -ne 0) { throw "ROLLBACK_CIOT_FALHOU_NAO_PUBLICAR" }
+
+SUCESSO
+  RADASA_CIOT_ROLLBACK=RESTAURADO_E_VERIFICADO
+  ou RADASA_CIOT_ROLLBACK=JA_NA_FASE_ANTERIOR
+
+O script executa os testes relevantes e pnpm run check. Se qualquer verificacao
+falhar, ele restaura os arquivos que estavam no computador antes do rollback.
+
+DEPLOY (APENAS APOS SUCESSO)
+  pnpm run deploy:cloudflare
+  if ($LASTEXITCODE -ne 0) { throw "DEPLOY_FALHOU" }
+
+OBSERVACAO IMPORTANTE
+A fase anterior sugere o tomador do CT-e na importacao. Ela NAO seleciona
+automaticamente o destinatario mais distante. Confira os contratantes
+reais da operacao antes de enviar qualquer CIOT para a ANTT.

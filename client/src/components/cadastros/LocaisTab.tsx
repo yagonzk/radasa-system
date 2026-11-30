@@ -20,6 +20,7 @@ import {
 import DataTable from "./DataTable";
 import { Plus, MapPin } from "lucide-react";
 import { toast } from "sonner";
+import { valorComissaoPorDestino } from "@/lib/comissao";
 
 interface FormState {
   cidade: string;
@@ -44,9 +45,18 @@ function normalizedCity(value: string) {
 }
 
 function valorComissaoPrevisto(cidade: string, uf: string) {
-  if (normalizedCity(cidade) === "COLNIZA") return 350;
-  if (uf === "PA") return 300;
-  return 275;
+  return valorComissaoPorDestino({ cidade, uf });
+}
+
+// A tabela mostra a comissão VIGENTE; o valor persistido é legado e
+// continua disponível para cálculo de viagens/fechamentos históricos.
+function valorComissaoAtual(item: Local): number {
+  return valorComissaoPorDestino({
+    cidade: item.cidade,
+    uf: item.uf,
+    valorLegado: item.valorComissaoLegado ?? item.valorComissao,
+    localCreatedAt: item.createdAt,
+  });
 }
 
 export default function LocaisTab() {
@@ -60,7 +70,7 @@ export default function LocaisTab() {
   const filteredItems = useMemo(() => {
     const normalizedQuery = normalizeSearch(query).trim();
     if (!normalizedQuery) return items;
-    return items.filter((item) => normalizeSearch([item.cidade, item.uf, item.valorComissao].join(" ")).includes(normalizedQuery));
+    return items.filter((item) => normalizeSearch([item.cidade, item.uf, valorComissaoAtual(item)].join(" ")).includes(normalizedQuery));
   }, [items, query]);
 
   const handleOpenCreate = () => {
@@ -72,7 +82,7 @@ export default function LocaisTab() {
   const handleOpenEdit = (item: Local) => {
     setForm({
       cidade: item.cidade,
-      uf: item.uf || (Math.abs(item.valorComissao - 300) < 0.005 ? "PA" : ""),
+      uf: item.uf || (Math.abs((item.valorComissaoLegado ?? item.valorComissao) - 300) < 0.005 && item.createdAt < "2026-10-01" ? "PA" : ""),
     });
     setEditingId(item.id);
     setOpen(true);
@@ -131,10 +141,10 @@ export default function LocaisTab() {
     },
     {
       key: "valorComissao",
-      label: "Valor de Comissão",
+      label: "Comissão vigente",
       render: (item: Local) => (
         <span className="font-medium">
-          R$ {item.valorComissao.toFixed(2).replace(".", ",")}
+          R$ {valorComissaoAtual(item).toFixed(2).replace(".", ",")}
         </span>
       ),
     },
@@ -198,7 +208,7 @@ export default function LocaisTab() {
                 R$ {valorComissaoPrevisto(form.cidade, form.uf).toFixed(2).replace(".", ",")}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Colniza: R$ 350,00 · Pará: R$ 300,00 · Demais cidades: R$ 275,00.
+                Colniza: R$ 400,00 e Pará: R$ 350,00 desde 01/11/2026 (antes R$ 350,00 e R$ 300,00). Outros: R$ 300,00 desde 01/10/2026 (antes R$ 275,00).
               </p>
             </div>
             <DialogFooter>

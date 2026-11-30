@@ -1,0 +1,24 @@
+RADASA CIOT V4 - IMPORTACAO CT-e SEM BLOQUEIO PELO SERVICO DE ROTAS
+
+1. Feche o Radasa local (se estiver rodando desenvolvimento).
+2. Extraia todo este ZIP na RAIZ do projeto Radasa-System-Cloudflare-v1.4.
+3. Execute no PowerShell: node .\INSTALAR-RADASA-CIOT-XML-SEM-BLOQUEIO-V4.mjs
+4. Apenas se aparecer RADASA_CIOT_XML_SEM_BLOQUEIO_V4=INSTALADO_E_VERIFICADO,
+   execute pnpm run deploy:cloudflare.
+
+O instalador realiza backup e reverte alteracoes em erro.
+Nao altera banco de dados, backend ANTT, tela de impressao ou certificados.
+
+CORRECAO
+- A leitura dos XMLs nao falha quando o servico de distancia rodoviaria nao responde.
+- Os CT-es e seus valores sao importados normalmente.
+- Se todos os trajetos forem calculados, a escolha continua automatica.
+- Se algum trajeto faltar, o operador precisa escolher manualmente qual CT-e e predominante.
+- Distancia de rodovia nunca e estimada silenciosamente.
+- Antes de preparar a emissao, informe a quilometragem real no formulario ANTT
+  quando o CT-e foi escolhido manualmente. Campos obrigatorios continuam validados.
+- Nao substitui nome/CNPJ de contratante manualmente editado.
+
+IMPORTANTE: O CT-e predominante sugere o destinatario como contratante; confirme
+se corresponde ao real contratante do frete, conforme a operacao comercial.
+A API publica Nominatim/OSRM pode falhar por indisponibilidade, limites ou tempo de resposta.

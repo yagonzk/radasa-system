@@ -16,6 +16,7 @@ import { hasModuleAccess } from "./lib/module-access";
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Alertas = lazy(() => import("./pages/Alertas"));
+const Teste3D = lazy(() => import("./pages/Teste3D"));
 const Demandas = lazy(() => import("./pages/Demandas"));
 const Cadastros = lazy(() => import("./pages/Cadastros"));
 const Pedagios = lazy(() => import("./pages/Pedagios"));
@@ -38,6 +39,7 @@ const CiotGerar = lazy(() => import("./pages/CiotGerar"));
 const CiotGerados = lazy(() => import("./pages/CiotGerados"));
 const CiotConfiguracao = lazy(() => import("./pages/CiotConfiguracao"));
 const ModuleSelector = lazy(() => import("./pages/ModuleSelector"));
+const PiscinasHome = lazy(() => import("./pages/PiscinasHome"));
 const AgroHome = lazy(() => import("./pages/AgroHome"));
 const AgroFiscalNfe = lazy(() => import("./pages/AgroFiscalNfe"));
 const AgroEstoque = lazy(() => import("./pages/AgroEstoque"));
@@ -64,6 +66,7 @@ function TmsRoutes() {
     <Suspense fallback={<RouteFallback />}>
       <Switch>
         <Route path="/" component={Dashboard} />
+        <Route path="/teste" component={Teste3D} />
         <Route path="/demandas" component={Demandas} />
         <Route path="/alertas" component={Alertas} />
         <Route path="/cadastros" component={Cadastros} />
@@ -104,6 +107,7 @@ function CoreRoutes() {
         <Route path="/agro/relatorios" component={AgroRelatorios} />
         <Route path="/agro/inventario" component={AgroInventario} />
         <Route path="/agro" component={AgroHome} />
+        <Route path="/piscinas" component={PiscinasHome} />
         <Route path="/admin/usuarios/:id" component={AdminUsuarioDetalhe} />
         <Route path="/admin/usuarios" component={Administracao} />
         <Route path="/admin/aprovacoes" component={AprovacaoContas} />
@@ -125,7 +129,7 @@ function CoreRoutes() {
 
 // Compatibilidade com links antigos, favoritos e notificações já enviados.
 const LEGACY_TMS_SECTIONS = new Set([
-  "demandas", "alertas", "cadastros", "pedagios", "viagens", "romaneios", "manifestos",
+  "teste", "demandas", "alertas", "cadastros", "pedagios", "viagens", "romaneios", "manifestos",
   "fiscal", "financeiro", "manutencao", "bi", "holerite", "fechamentos",
   "abastecimentos", "ciot", "pneus", "estoque",
 ]);
@@ -180,6 +184,10 @@ function SessionGate() {
 
   if (location === "/agro" || location.startsWith("/agro/")) {
     if (!hasModuleAccess(user, "AGRO")) return <Redirect to="/modulos" replace />;
+  }
+
+  if (location === "/piscinas" || location.startsWith("/piscinas/")) {
+    if (!hasModuleAccess(user, "PISCINAS")) return <Redirect to="/modulos" replace />;
   }
 
   return <CoreRoutes />;

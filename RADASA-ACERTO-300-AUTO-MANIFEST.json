@@ -1,0 +1,20 @@
+{
+  "id": "radasa-acerto-300-auto-v2",
+  "files": [
+    {
+      "path": "client/src/lib/comissao.ts",
+      "oldSha256": "cc32656e58ea108831a03263dfa8a62ad2df1dd36836aef3a5ea3ecc823405cc",
+      "newSha256": "195dbbaffc9dc4c1b4a6ce31930328d95c861c1c91773ac2165475dcae8c37af"
+    },
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "oldSha256": "403594c4e76988fc660a04dd4196aed01f78010576a30d043e93774c26cac3b6",
+      "newSha256": "ac77b78d065b6f0b90f8d92bc69ae970d4f841cc6d4ae404d562bdfc41172514"
+    },
+    {
+      "path": "tests/comissao-abertura-automatica-0110.test.mjs",
+      "oldSha256": null,
+      "newSha256": "8e60627a6108f2360591b5b437222a4d54c7fe8e1b6829eaae7078af84d32131"
+    }
+  ]
+}

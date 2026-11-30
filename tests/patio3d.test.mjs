@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {truckPose,loadingPercent,createDemoTrucks,normalizeTrips} from '../client/src/components/patio3d/patioLogic.mjs';
+test('ciclo: entrada, espera na doca, saída, retorno',()=>{assert.equal(truckPose(0,0).phase,'ENTRADA');assert.equal(truckPose(20,0).phase,'CARREGANDO');assert.equal(truckPose(48,0).phase,'SAIDA');assert.deepEqual(truckPose(60,0),truckPose(0,0));});
+test('três veículos em faixas distintas',()=>{assert.equal(new Set([0,1,2].map(i=>truckPose(20,i).x)).size,3);});
+test('progresso de simulação tem limites e não retrocede na doca',()=>{assert.equal(loadingPercent(0,0),0);assert.equal(loadingPercent(40,0),100);assert.ok(loadingPercent(30,0)>loadingPercent(20,0));});
+test('dados de demonstração não são registros reais',()=>{assert.equal(createDemoTrucks().length,3);assert.ok(createDemoTrucks().every(x=>x.id.startsWith('demo-')));});
+test('normaliza viagens sem inventar capacidade ou posição',()=>{assert.deepEqual(normalizeTrips([{id:'a',placa:'ABC',status:'CARREGANDO',destino:'Sinop'}]),[{id:'a',placa:'ABC',status:'CARREGANDO',destino:'Sinop',codigo:'—'}]);assert.deepEqual(normalizeTrips(null),[]);});
+test('rota lazy e menu antes de Demandas',()=>{let app=readFileSync(new URL('../client/src/App.tsx',import.meta.url),'utf8');let layout=readFileSync(new URL('../client/src/components/Layout.tsx',import.meta.url),'utf8');assert.match(app,/lazy\(\(\) => import\("\.\/pages\/Teste3D"\)\)/);assert.match(app,/path="\/teste" component=\{Teste3D\}/);assert.ok(layout.indexOf('href="/teste"')>=0&&layout.indexOf('href="/teste"')<layout.indexOf('href="/demandas"'));});

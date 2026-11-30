@@ -35,6 +35,7 @@ import { dashboardRoutes } from "./dashboard.routes.js";
 import { biRoutes } from "./bi.routes.js";
 import { adminRoutes } from "./admin.routes.js";
 import { sefazDfeRoutes } from "./sefaz-dfe.routes.js";
+import { piscinaRoutes } from "./piscina.routes.js";
 import { agroRoutes } from "./agro.routes.js";
 import { requireModuleLicense } from "../middlewares/module-license.js";
 
@@ -54,6 +55,7 @@ apiRoutes.use("/admin", adminRoutes);
 // Cada ambiente possui sua própria licença. Agro já nasce isolado, mesmo antes
 // de receber as APIs funcionais de estoque/lavoura nas próximas etapas.
 apiRoutes.use("/agro", requireModuleLicense("AGRO"), agroRoutes);
+apiRoutes.use("/piscinas", requireModuleLicense("PISCINAS"), piscinaRoutes);
 
 // Todas as APIs legadas abaixo pertencem ao ambiente Transportes.
 apiRoutes.use(requireModuleLicense("TRANSPORTES"));

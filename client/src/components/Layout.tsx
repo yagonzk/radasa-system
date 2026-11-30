@@ -1,6 +1,6 @@
 import { useTheme } from "@/contexts/ThemeContext";
 import { cn } from "@/lib/utils";
-import { Truck, Users, LayoutDashboard, Moon, Sun, ClipboardList, HandCoins, LogOut, KeyRound, Fuel, Boxes, FileBadge2, ChevronDown, ChevronRight, UserRound, Settings2, BadgeDollarSign, Menu, X, BriefcaseBusiness, WalletCards, ListTodo, BarChart3, ArrowLeftRight } from "lucide-react";
+import { Truck, Users, LayoutDashboard, Moon, Sun, ClipboardList, HandCoins, LogOut, KeyRound, Fuel, Boxes, FileBadge2, ChevronDown, ChevronRight, UserRound, Settings2, BadgeDollarSign, Menu, X, BriefcaseBusiness, WalletCards, ListTodo, BarChart3, ArrowLeftRight, Box } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Link, useLocation } from "wouter";
 import { type ReactNode, useEffect, useState } from "react";
@@ -132,6 +132,20 @@ export default function Layout({ children }: { children: ReactNode }) {
             <ArrowLeftRight className="h-4 w-4 text-primary" />
             <span className="min-w-0 flex-1"><span className="block truncate">Transportes</span><span className="block text-[10px] font-normal text-muted-foreground">Trocar módulo</span></span>
           </Link>
+
+          {transportEnabled && canAccessStandalone("dashboard") && <Link
+            href="/teste"
+            onClick={() => setMobileMenuOpen(false)}
+            data-active={location === "/teste" ? "true" : undefined}
+            className={cn(
+              "radasa-nav-item flex items-center gap-3 rounded-2xl px-3 py-3 text-[13px] font-medium transition-all",
+              location === "/teste" ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground" : "text-muted-foreground hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+            )}
+          >
+            <Box className={cn("h-[18px] w-[18px]", location === "/teste" && "text-primary")} />
+            Teste
+            {location === "/teste" && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
+          </Link>}
 
           {transportEnabled && canAccessStandalone("demandas") && <Link
             href="/demandas"

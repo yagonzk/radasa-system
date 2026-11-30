@@ -1,0 +1,1066 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+}
+
+:root {
+  --primary: #0b5684;
+  --primary-foreground: #ffffff;
+  --sidebar-primary: #0b5684;
+  --sidebar-primary-foreground: #ffffff;
+  --chart-1: #0b5684;
+  --chart-2: #f8bd30;
+  --chart-3: #2381b6;
+  --chart-4: #10b981;
+  --chart-5: #f59e0b;
+  --radius: 1rem;
+  --background: #eef2ff;
+  --foreground: #111827;
+  --card: rgba(255, 255, 255, 0.92);
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --secondary: #eef2ff;
+  --secondary-foreground: #475569;
+  --muted: #f5f7ff;
+  --muted-foreground: #64748b;
+  --accent: #ebe9ff;
+  --accent-foreground: #0b5684;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: rgba(148, 163, 184, 0.24);
+  --input: rgba(255, 255, 255, 0.88);
+  --ring: #0b6c9e;
+  --sidebar: rgba(255, 255, 255, 0.84);
+  --sidebar-foreground: #0f172a;
+  --sidebar-accent: rgba(11, 86, 132, 0.12);
+  --sidebar-accent-foreground: #0b5684;
+  --sidebar-border: rgba(148, 163, 184, 0.2);
+  --sidebar-ring: #0b6c9e;
+}
+
+.dark {
+  --primary: #2476a9;
+  --primary-foreground: #ffffff;
+  --sidebar-primary: #2476a9;
+  --sidebar-primary-foreground: #ffffff;
+  --chart-1: #4fa5d7;
+  --chart-2: #f8bd30;
+  --chart-3: #7bc2f0;
+  --chart-4: #34d399;
+  --chart-5: #fbbf24;
+  --background: #111827;
+  --foreground: #e5eefc;
+  --card: rgba(17, 24, 39, 0.84);
+  --card-foreground: #e5eefc;
+  --popover: #172033;
+  --popover-foreground: #e5eefc;
+  --secondary: rgba(30, 41, 59, 0.82);
+  --secondary-foreground: #cbd5e1;
+  --muted: rgba(30, 41, 59, 0.75);
+  --muted-foreground: #94a3b8;
+  --accent: rgba(99, 102, 241, 0.16);
+  --accent-foreground: #b6e0f9;
+  --destructive: #f87171;
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(15, 23, 42, 0.7);
+  --ring: #429dd4;
+  --sidebar: rgba(17, 24, 39, 0.82);
+  --sidebar-foreground: #e5eefc;
+  --sidebar-accent: rgba(36, 118, 169, 0.18);
+  --sidebar-accent-foreground: #b6e0f9;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #429dd4;
+}
+
+/* Identidade Radasa: detalhes de marca por módulo, sem alteração dos fundos originais. */
+.module-agro {
+  --primary: #266b40;
+  --sidebar-primary: #266b40;
+  --chart-1: #2d8950;
+  --chart-2: #78b85f;
+  --chart-3: #0b5684;
+  --chart-4: #f8bd30;
+  --ring: #2b8b50;
+  --sidebar-ring: #2b8b50;
+  --accent-foreground: #266b40;
+  --sidebar-accent-foreground: #266b40;
+  --sidebar-accent: rgba(41, 135, 74, 0.13);
+}
+
+.module-agro.dark,
+.dark .module-agro {
+  --primary: #1d8242;
+  --sidebar-primary: #1d8242;
+  --chart-1: #67ce89;
+  --chart-2: #96d48a;
+  --chart-3: #6fb5de;
+  --chart-4: #f8bd30;
+  --ring: #67ce89;
+  --sidebar-ring: #67ce89;
+  --accent-foreground: #a9edbe;
+  --sidebar-accent-foreground: #a9edbe;
+  --sidebar-accent: rgba(57, 166, 94, 0.17);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-image:
+      radial-gradient(circle at top left, rgba(99, 102, 241, 0.16), transparent 28%),
+      radial-gradient(circle at top right, rgba(236, 72, 153, 0.08), transparent 22%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(238, 242, 255, 0.02) 100%);
+    background-attachment: fixed;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(circle at top left, rgba(99, 102, 241, 0.2), transparent 28%),
+      radial-gradient(circle at top right, rgba(59, 130, 246, 0.08), transparent 22%),
+      linear-gradient(180deg, rgba(17, 24, 39, 0.15) 0%, rgba(17, 24, 39, 0.02) 100%);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [type="button"]:not(:disabled),
+  [type="submit"]:not(:disabled),
+  [type="reset"]:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  input, textarea, select {
+    color: var(--foreground);
+    background-color: var(--input);
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.5);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(99, 102, 241, 0.45);
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+}
+
+@layer components {
+  .container {
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  /* Limita a prevenção de overflow ao conteúdo, sem zerar a altura do loader. */
+  [data-radasa-main] .flex {
+    min-width: 0;
+  }
+
+  @media (min-width: 640px) {
+    .container {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .container {
+      padding-left: 2rem;
+      padding-right: 2rem;
+      max-width: 1280px;
+    }
+  }
+
+  .card-hover {
+    transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .card-hover:hover {
+    box-shadow: 0 18px 45px rgba(79, 70, 229, 0.12);
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+  }
+
+  .surface-glass {
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    backdrop-filter: blur(16px);
+  }
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+input[type="number"] { -moz-appearance:textfield; appearance:textfield; }
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+[data-radasa-main],
+[data-radasa-main] > div,
+[data-radasa-main] > div > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+[data-radasa-main] h1,
+[data-radasa-main] h2,
+[data-radasa-main] h3,
+[data-radasa-main] p {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  [data-radasa-main] h1 {
+    font-size: 1.35rem;
+    line-height: 1.75rem;
+  }
+
+  [data-radasa-main] .rounded-xl,
+  [data-radasa-main] .rounded-2xl,
+  [data-radasa-main] .rounded-3xl {
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .card-hover { transition: none; }
+  .card-hover:hover { transform: none; }
+}
+
+/* Adaptação por espaço disponível: KPIs nunca são comprimidos em seis colunas fixas. */
+@layer components {
+  .radasa-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+    gap: 0.875rem;
+    align-items: stretch;
+  }
+  .radasa-kpi-card {
+    box-shadow: 0 6px 22px rgba(15, 23, 42, 0.045);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .radasa-kpi-card:hover {
+    border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  }
+  .radasa-table-scroll { overscroll-behavior-inline: contain; }
+  .radasa-table-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  .radasa-table-scroll table th, .radasa-table-scroll table td { vertical-align: middle; }
+}
+
+/* Controles e contêineres compartilhados nos módulos Transportes, Agro e Admin. */
+[data-radasa-main], [data-radasa-agro-main], [data-radasa-admin-main] {
+  min-width: 0;
+  width: 100%;
+}
+[data-radasa-main] :is(.grid, .flex),
+[data-radasa-agro-main] :is(.grid, .flex),
+[data-radasa-admin-main] :is(.grid, .flex) { min-width: 0; }
+[data-radasa-main] :is(button, a),
+[data-radasa-agro-main] :is(button, a),
+[data-radasa-admin-main] :is(button, a) { touch-action: manipulation; }
+:is([data-radasa-main], [data-radasa-agro-main], [data-radasa-admin-main]) :is(table th, table td) { vertical-align: middle; }
+:is([data-radasa-main], [data-radasa-agro-main], [data-radasa-admin-main]) :is(input, select, textarea) { max-width: 100%; }
+
+@media (max-width: 639px) {
+  [data-radasa-main], [data-radasa-agro-main], [data-radasa-admin-main] { padding-inline: 0.75rem; }
+  :is([data-radasa-main], [data-radasa-agro-main], [data-radasa-admin-main]) :is(h1, h2) { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radasa-kpi-card { transition: none; }
+}
+
+/* Tabs horizontais em resoluções menores, sem apertar/encavalá-las. */
+@media (max-width: 767px) {
+  [data-slot="tabs-list"] {
+    max-width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+  [data-slot="tabs-list"] > [data-slot="tabs-trigger"] { flex: 0 0 auto; }
+}
+/* Diálogos grandes mantêm todos os controles acessíveis em notebooks e telas baixas. */
+@media (max-height: 800px) {
+  [data-slot="dialog-content"] {
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+/* Popovers não podem ultrapassar a tela em celulares estreitos. */
+[data-radix-popper-content-wrapper] { max-width: calc(100vw - 0.75rem); }
+[data-slot="popover-content"] { max-width: calc(100vw - 1rem); }
+
+/* Motion system: conteúdos, abas e indicadores, sem mexer nos fundos. */
+@keyframes radasa-enter {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes radasa-soft-appear {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes radasa-bar-grow {
+  from { transform: scaleY(0.03); opacity: 0.6; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes radasa-progress-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes radasa-tab-accent {
+  from { transform: translateX(-50%) scaleX(0); opacity: 0; }
+  to { transform: translateX(-50%) scaleX(1); opacity: 1; }
+}
+
+.radasa-page-enter {
+  animation: radasa-enter 380ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.radasa-stagger > :nth-child(-n + 8) {
+  animation: radasa-enter 560ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.radasa-stagger > :nth-child(1) { animation-delay: 35ms; }
+.radasa-stagger > :nth-child(2) { animation-delay: 85ms; }
+.radasa-stagger > :nth-child(3) { animation-delay: 135ms; }
+.radasa-stagger > :nth-child(4) { animation-delay: 185ms; }
+.radasa-stagger > :nth-child(5) { animation-delay: 235ms; }
+.radasa-stagger > :nth-child(6) { animation-delay: 285ms; }
+.radasa-stagger > :nth-child(7) { animation-delay: 335ms; }
+.radasa-stagger > :nth-child(8) { animation-delay: 385ms; }
+
+/* Os botões e navegação recebem feedback sem deslocar tabelas ou layouts. */
+.radasa-nav-item {
+  position: relative;
+  isolation: isolate;
+  transition: color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+.radasa-nav-item::before {
+  content: "";
+  position: absolute;
+  top: 24%;
+  bottom: 24%;
+  left: 0;
+  width: 3px;
+  border-radius: 10px;
+  background: var(--chart-2);
+  transform: scaleY(0);
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.radasa-nav-item[data-active="true"]::before { transform: scaleY(1); }
+.radasa-nav-item:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.module-agro .radasa-nav-item::before { background: var(--chart-1); }
+
+/* O fundo das abas continua igual; a barra marca a seleção com as cores da logo. */
+[data-slot="tabs-trigger"] {
+  position: relative;
+  transition: color 190ms ease, background-color 190ms ease,
+    box-shadow 190ms ease, transform 190ms ease;
+}
+[data-slot="tabs-trigger"][data-state="active"] {
+  color: var(--primary);
+  box-shadow: 0 4px 16px -10px color-mix(in srgb, var(--primary) 40%, transparent);
+}
+[data-slot="tabs-trigger"][data-state="active"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: min(42px, 45%);
+  height: 3px;
+  border-radius: 999px;
+  background: var(--chart-2);
+  transform: translateX(-50%);
+  animation: radasa-tab-accent 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  pointer-events: none;
+}
+.module-agro [data-slot="tabs-trigger"][data-state="active"]::after {
+  background: var(--chart-1);
+}
+[data-slot="tabs-content"][data-state="active"] {
+  animation: radasa-soft-appear 320ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+/* Abas artesanais (BI Gerencial) seguem a mesma identidade. */
+.radasa-manual-tab {
+  position: relative;
+  transition: color 200ms ease, background-color 200ms ease,
+    box-shadow 200ms ease, transform 200ms ease;
+}
+.radasa-manual-tab[data-active="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: 0 8px 18px -12px var(--primary);
+}
+.radasa-manual-tab[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  height: 2.5px;
+  width: 38%;
+  border-radius: 999px;
+  background: var(--chart-2);
+  animation: radasa-tab-accent 260ms ease-out both;
+  pointer-events: none;
+}
+.radasa-manual-tab:hover:not([data-active="true"]) { color: var(--primary); }
+.radasa-interactive-card {
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .radasa-interactive-card:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--primary) 34%, var(--border));
+    box-shadow: 0 16px 28px -22px var(--primary);
+  }
+  .radasa-nav-item:hover svg { transform: translateX(2px); }
+  .radasa-nav-item svg { transition: transform 200ms ease; }
+  .radasa-manual-tab:hover { transform: translateY(-1px); }
+}
+.radasa-animated-bars > * > .radasa-bar {
+  transform-origin: bottom;
+  animation: radasa-bar-grow 750ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.radasa-progress-animated { transform-origin: left; animation: radasa-progress-fill 850ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .radasa-page-enter,
+  .radasa-stagger > :nth-child(-n + 8),
+  [data-slot="tabs-content"][data-state="active"],
+  [data-slot="tabs-trigger"][data-state="active"]::after,
+  .radasa-manual-tab[data-active="true"]::after,
+  .radasa-animated-bars > * > .radasa-bar,
+  .radasa-progress-animated {
+    animation: none !important;
+  }
+  .radasa-nav-item, .radasa-nav-item::before,
+  .radasa-nav-item svg, [data-slot="tabs-trigger"],
+  .radasa-manual-tab, .radasa-interactive-card {
+    transition: none !important;
+  }
+}
+
+/* Mini-dashboards compactos: células flexíveis SEM barra de rolagem.
+   O grid encaixa todos os indicadores na largura disponível; somente em
+   telas realmente estreitas as células passam para a linha seguinte. */
+.radasa-compact-kpis {
+  --radasa-kpi-min: 160px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--radasa-kpi-min)), 1fr));
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+}
+.radasa-compact-kpis.kpi-cols-3 { --radasa-kpi-min: 185px; }
+.radasa-compact-kpis.kpi-cols-4 { --radasa-kpi-min: 175px; }
+.radasa-compact-kpis.kpi-cols-5 { --radasa-kpi-min: 160px; }
+.radasa-compact-kpis.kpi-cols-6 { --radasa-kpi-min: 150px; }
+.radasa-compact-kpis.kpi-cols-7 { --radasa-kpi-min: 145px; }
+.radasa-compact-kpis > * {
+  min-width: 0;
+  min-height: 0 !important;
+  border-radius: 12px;
+}
+.radasa-compact-kpis > [data-slot="card"] {
+  gap: 0;
+  padding-block: 0;
+}
+.radasa-compact-kpis > [data-slot="card"] > [data-slot="card-content"] {
+  min-height: 0 !important;
+  padding: 11px 12px;
+  gap: 8px;
+}
+.radasa-compact-kpis > :not([data-slot="card"]) {
+  min-height: 0 !important;
+  padding: 11px 12px;
+}
+.radasa-compact-kpis > * :is(.text-2xl, .text-3xl, .text-xl, .text-lg) {
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.radasa-compact-kpis > * :is(.mt-3, .mt-2, .mt-1\.5) { margin-top: 4px; }
+.radasa-compact-kpis > * :is(.gap-5, .gap-4) { gap: 7px; }
+.radasa-compact-kpis > * .min-h-8 { min-height: 0; }
+.radasa-compact-kpis > * :is(.min-h-\[136px\], .min-h-\[140px\]) { min-height: 0 !important; }
+.radasa-compact-kpis > * :is(.h-11.w-11, .size-9) {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+@media (max-width: 700px) {
+  .radasa-compact-kpis { --radasa-kpi-min: 160px; }
+}
+
+/* Romaneios: cinco indicadores financeiros legíveis, sem rolagem horizontal.
+   As colunas são ajustadas pela largura real do conteúdo, não pela tela inteira. */
+.romaneios-metrics-container {
+  container: romaneios-metrics / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+.romaneios-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+  min-width: 0;
+  width: 100%;
+}
+.romaneios-metric-card {
+  min-height: 106px;
+  padding: 13px 14px;
+}
+.romaneios-metric-value {
+  font-size: clamp(1.08rem, 1.55vw, 1.32rem);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+@container romaneios-metrics (max-width: 930px) {
+  .romaneios-metrics-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .romaneios-metric-card { grid-column: span 2; }
+  .romaneios-metric-card:nth-last-child(-n+2) { grid-column: span 3; }
+}
+@container romaneios-metrics (max-width: 570px) {
+  .romaneios-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .romaneios-metric-card { grid-column: auto; padding: 12px; }
+  .romaneios-metric-card:nth-last-child(-n+2) { grid-column: auto; }
+  .romaneios-metric-card:last-child { grid-column: 1 / -1; }
+}
+@container romaneios-metrics (max-width: 340px) {
+  .romaneios-metrics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .romaneios-metric-card:last-child { grid-column: auto; }
+}
+
+/* Romaneios: tabela completa sem rolagem lateral e cartões quando não couber. */
+.romaneios-list-container { container-type: inline-size; container-name: romaneios-list; width: 100%; min-width: 0; }
+.romaneios-list-desktop { width: 100%; min-width: 0; overflow: hidden; }
+.romaneios-list-table { width: 100%; min-width: 0; }
+.romaneios-list-table th { font-size: clamp(10px, .78vw, 12px); }
+.romaneios-list-table td { font-size: clamp(11px, .9vw, 13px); }
+.romaneios-list-table td p { min-width: 0; }
+.romaneios-list-table th button { min-width: 0; }
+.romaneios-list-actions { display: flex; align-items: center; justify-content: center; gap: 2px; flex-wrap: nowrap; }
+.romaneios-list-actions [data-slot="button"] { width: 30px; height: 30px; flex: 0 0 30px; padding: 0; }
+.romaneios-list-mobile { display: none; }
+.romaneios-list-mobile-card { display: grid; gap: 10px; min-width: 0; padding: 12px; border-top: 1px solid var(--border); }
+.romaneios-list-mobile-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.romaneios-list-mobile-values > div { min-width: 0; }
+.romaneios-list-mobile-values dt { color: var(--muted-foreground); font-size: 11px; }
+.romaneios-list-mobile-values dd { margin-top: 2px; font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
+.romaneios-list-mobile-card .romaneios-list-actions { justify-content: flex-start; padding-top: 6px; border-top: 1px solid var(--border); }
+@container romaneios-list (max-width: 839px) {
+  .romaneios-list-desktop { display: none; }
+  .romaneios-list-mobile { display: block; }
+}
+@container romaneios-list (max-width: 480px) {
+  .romaneios-list-mobile-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Responsividade dos relatórios e cadastros em todos os módulos.
+   Sem alterar o fundo, paleta, filtros, dados ou eventos das tabelas. */
+.radasa-adaptive-container {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip !important;
+}
+
+table.radasa-adaptive-card {
+  display: block !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  table-layout: auto !important;
+  border-collapse: separate !important;
+}
+
+table.radasa-adaptive-card > thead {
+  display: none !important;
+}
+
+table.radasa-adaptive-card:has(thead .radasa-card-head-control) > thead {
+  display: block !important;
+  margin-bottom: 10px;
+}
+
+table.radasa-adaptive-card > thead > tr,
+table.radasa-adaptive-card > thead > tr > th.radasa-card-head-control {
+  min-width: 0 !important;
+}
+
+table.radasa-adaptive-card > thead > tr {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+table.radasa-adaptive-card > thead > tr > th {
+  display: none !important;
+}
+
+table.radasa-adaptive-card > thead > tr > th.radasa-card-head-control {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border) !important;
+  border-radius: 9px;
+  padding: 7px 9px !important;
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  white-space: normal !important;
+  font-size: 0.74rem;
+}
+
+table.radasa-adaptive-card > tbody,
+table.radasa-adaptive-card > tfoot {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  gap: 10px;
+}
+
+table.radasa-adaptive-card > tbody > tr,
+table.radasa-adaptive-card > tfoot > tr {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  height: auto !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px;
+  background: var(--card);
+  padding: 7px 12px;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.04);
+}
+
+table.radasa-adaptive-card > tbody > tr > :is(td, th),
+table.radasa-adaptive-card > tfoot > tr > :is(td, th) {
+  position: static !important;
+  display: grid !important;
+  grid-template-columns: minmax(90px, 40%) minmax(0, 1fr);
+  align-items: center;
+  justify-items: stretch;
+  column-gap: 12px;
+  row-gap: 5px;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  padding: 8px 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  box-shadow: none !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: left !important;
+  font-size: 0.82rem;
+}
+
+table.radasa-adaptive-card > tbody > tr > :is(td, th):last-child,
+table.radasa-adaptive-card > tfoot > tr > :is(td, th):last-child {
+  border-bottom: 0 !important;
+}
+
+table.radasa-adaptive-card > tbody > tr > td::before,
+table.radasa-adaptive-card > tfoot > tr > td::before {
+  content: attr(data-radasa-label);
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+table.radasa-adaptive-card > :is(tbody, tfoot) > tr > td.radasa-card-span {
+  display: block !important;
+  text-align: center !important;
+  padding: 13px 4px !important;
+}
+
+table.radasa-adaptive-card > :is(tbody, tfoot) > tr > td.radasa-card-span::before {
+  display: none;
+}
+
+table.radasa-adaptive-card td :is(.flex, [class*="inline-flex"]) {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+table.radasa-adaptive-card td :is(.truncate, [class*="whitespace-nowrap"]) {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+}
+
+table.radasa-adaptive-card :is(input, select, textarea, button) {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* As abas não devem criar uma segunda navegação horizontal. */
+@media (max-width: 1000px) {
+  [data-slot="tabs-list"],
+  [role="tablist"]:not(.bi-v3__period-switch) {
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+  [data-slot="tabs-trigger"] {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}
+
+@media (max-width: 520px) {
+  table.radasa-adaptive-card > tbody > tr > :is(td, th),
+  table.radasa-adaptive-card > tfoot > tr > :is(td, th) {
+    grid-template-columns: minmax(72px, 35%) minmax(0, 1fr);
+    column-gap: 8px;
+    font-size: 0.78rem;
+  }
+}
+
+/* O mapa de barracões utiliza a área disponível; quando faltar espaço,
+   os pallets viram uma grade de cartões sem deslocamento lateral. */
+.radasa-agro-map { container: radasa-agro-map / inline-size; width: 100%; }
+@container radasa-agro-map (max-width: 900px) {
+  .radasa-agro-map-cells {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)) !important;
+    grid-template-rows: none !important;
+    min-height: 180px !important;
+    gap: 12px !important;
+    padding: 12px !important;
+  }
+  .radasa-agro-map-position {
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+}
+
+/* Gráficos já possuem ajuste de eixos no Recharts: evitar que uma largura
+   mínima interna crie uma barra para o lado. */
+@media (max-width: 700px) {
+  .bi-v3__chart-frame { overflow-x: clip !important; }
+  .bi-v3__chart-inner { width: 100% !important; min-width: 0 !important; }
+}
+
+/* Para layouts intermediários (incluindo telas desktop com sidebar visível),
+   permitir quebra de linha mesmo quando o viewport supera 1000px. */
+[data-slot="tabs-list"] {
+  min-width: 0 !important;
+  max-width: 100%;
+  height: auto !important;
+  min-height: 40px;
+  flex-wrap: wrap !important;
+}
+
+
+/* Acerto de Viagem e Abastecimentos: manter a leitura em tabela compacta
+   por mais tempo antes de virar cartões grandes. */
+.radasa-compact-table-shell {
+  container: radasa-compact-table / inline-size;
+}
+
+@container radasa-compact-table (max-width: 980px) {
+  .radasa-compact-table {
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+
+  .radasa-compact-table :is(th, td) {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .radasa-compact-table thead th {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    font-size: 0.68rem !important;
+  }
+
+  .radasa-compact-table tbody td {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    font-size: 0.76rem !important;
+    line-height: 1.2 !important;
+  }
+
+  .radasa-compact-table tbody td [class~="text-[11px]"],
+  .radasa-compact-table tbody td .text-xs {
+    font-size: 0.67rem !important;
+    line-height: 1.15 !important;
+  }
+
+  .radasa-compact-table tbody td .h-7,
+  .radasa-compact-table tbody td .w-7 {
+    height: 1.6rem !important;
+    width: 1.6rem !important;
+  }
+
+  .radasa-compact-table tbody td .h-8,
+  .radasa-compact-table tbody td .w-8 {
+    height: 1.8rem !important;
+    width: 1.8rem !important;
+  }
+}
+
+@container radasa-compact-table (max-width: 840px) {
+  .radasa-compact-table-scroll {
+    overflow-x: visible !important;
+  }
+
+  .radasa-compact-table {
+    min-width: 0 !important;
+  }
+
+  .radasa-compact-table thead th {
+    font-size: 0.64rem !important;
+    letter-spacing: 0.01em !important;
+  }
+
+  .radasa-compact-table tbody td {
+    font-size: 0.72rem !important;
+  }
+
+  .radasa-compact-table :is(th, td) {
+    padding-left: 7px !important;
+    padding-right: 7px !important;
+  }
+}
+
+
+/* Compactação adicional para manter tabelas úteis sem virar cartões gigantes cedo demais */
+@container radasa-compact-table (max-width: 1100px) {
+  .radasa-compact-table {
+    min-width: 0 !important;
+    table-layout: fixed;
+  }
+
+  .radasa-compact-table :is(th, td) {
+    padding-left: 9px !important;
+    padding-right: 9px !important;
+  }
+
+  .radasa-compact-table thead th {
+    font-size: 0.69rem !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+  }
+
+  .radasa-compact-table tbody td {
+    font-size: 0.77rem !important;
+    line-height: 1.18 !important;
+    padding-top: 9px !important;
+    padding-bottom: 9px !important;
+  }
+
+  .radasa-compact-table tbody td .text-xs,
+  .radasa-compact-table tbody td [class~="text-[11px]"] {
+    font-size: 0.66rem !important;
+    line-height: 1.1 !important;
+  }
+}
+
+@container radasa-compact-table (max-width: 920px) {
+  .radasa-compact-table thead th {
+    font-size: 0.63rem !important;
+  }
+
+  .radasa-compact-table tbody td {
+    font-size: 0.72rem !important;
+  }
+
+  .radasa-compact-table :is(th, td) {
+    padding-left: 6px !important;
+    padding-right: 6px !important;
+  }
+
+  .radasa-compact-table tbody td .h-8,
+  .radasa-compact-table tbody td .w-8,
+  .radasa-compact-table tbody td .h-7,
+  .radasa-compact-table tbody td .w-7 {
+    height: 1.6rem !important;
+    width: 1.6rem !important;
+  }
+}
+
+
+/* Alinhamento de tabelas do sistema: sem cortar a coluna de ações.
+   Respeita os cartões responsivos quando a largura deixa de ser suficiente. */
+.radasa-compact-table:not(.radasa-adaptive-card) > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  vertical-align: middle;
+}
+
+.radasa-compact-table:not(.radasa-adaptive-card) > tbody > tr > td {
+  font-variant-numeric: tabular-nums;
+}
+
+.radasa-table-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+}
+
+.radasa-table-actions > :is(button, a) {
+  flex: 0 0 auto;
+}
+
+.radasa-estoque-resumo-table:not(.radasa-adaptive-card) > tbody > tr > td:first-child,
+.radasa-estoque-movimentos-table:not(.radasa-adaptive-card) > tbody > tr > td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+/* As tabelas do Almoxarifado não reduzem a coluna Ações ao distribuir larguras. */
+.radasa-estoque-resumo-table:not(.radasa-adaptive-card) > :is(thead, tbody) > tr > :last-child,
+.radasa-estoque-movimentos-table:not(.radasa-adaptive-card) > :is(thead, tbody) > tr > :last-child {
+  text-align: center;
+}
+
+.radasa-cadastro-table-has-actions:not(.radasa-adaptive-card) > thead > tr > th:last-child {
+  min-width: 98px;
+  width: 98px;
+}
+
+/* Ao usar cartões em telas realmente estreitas, duas colunas reduzem a altura.
+   Em celulares pequenos, os detalhes continuam legíveis em uma coluna. */
+@container radasa-compact-table (min-width: 620px) {
+  .radasa-compact-table.radasa-adaptive-card > tbody > tr:not(:has(td[colspan])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    column-gap: 14px;
+  }
+  :is(.radasa-estoque-resumo-table, .radasa-estoque-movimentos-table, .radasa-cadastro-table-has-actions, .radasa-table-with-actions).radasa-adaptive-card > tbody > tr:not(:has(td[colspan])) > td:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+
+/* Ações permanecem lado a lado nas demais listagens compactas do TMS. */
+.radasa-table-with-actions:not(.radasa-adaptive-card) > thead > tr > th:last-child {
+  width: 140px;
+  min-width: 140px;
+  text-align: center;
+}
+
+.radasa-table-with-actions:not(.radasa-adaptive-card) > tbody > tr > td:last-child {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.radasa-table-with-actions:not(.radasa-adaptive-card) > tbody > tr > td:last-child > :is(.flex, div) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+}

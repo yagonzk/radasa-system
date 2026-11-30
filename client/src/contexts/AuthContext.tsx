@@ -5,7 +5,7 @@ import { REALTIME_CHANGE_EVENT, startRealtimeSync } from "@/lib/realtime";
 
 
 export type ModuleLicenseSummary = {
-  module: "TRANSPORTES" | "AGRO";
+  module: "TRANSPORTES" | "AGRO" | "PISCINAS";
   status: "ATIVA" | "VENCIDA" | "SUSPENSA" | "NAO_CONTRATADO" | "ILIMITADA";
   active: boolean;
   unlimited: boolean;

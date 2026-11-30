@@ -1,0 +1,29 @@
+RADASA — CIOT: FECHAMENTO AUTOMATICO DA CONFERENCIA APOS AUTORIZACAO
+
+Problema: ao emitir na ANTT, o dialogo de conferencia permanece aberto, mesmo
+com comprovante em outra janela.
+
+Solucao: no retorno confirmado (success + AUTORIZADO + numeroCiot), desmontar
+sincronamente todos os dialogs, antes de preparar a janela de impressao.
+A janela permanece aberta em rejeicao ou processamento inconclusivo; nunca
+simular uma autorizacao.
+
+Modifica apenas:
+  client/src/pages/CiotGerar.tsx
+
+Mantem: XML, regras B119, CIOTs gerados, comprovante personalizado, ANTT,
+Neon, banco, autenticação e interfaces restantes.
+
+COMO INSTALAR (PowerShell na raiz do projeto):
+  Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\RADASA-CIOT-FECHAMENTO-AUTOMATICO-V1.zip" -DestinationPath . -Force
+  node .\INSTALAR-RADASA-CIOT-FECHAMENTO-AUTOMATICO.mjs
+
+SOMENTE se aparecer:
+  RADASA_CIOT_FECHAMENTO_AUTOMATICO=INSTALADO_E_VERIFICADO
+entao executar:
+  pnpm run deploy:cloudflare
+
+Instalador cria backup, verifica sintaxe e testes focados, executa pnpm run check,
+e restaura o arquivo em qualquer erro.
+
+LIMITACOES: testes locais nao substituem validacao no navegador ou emissao ANTT.

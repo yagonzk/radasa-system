@@ -477,6 +477,7 @@ export default function Romaneios() {
   const [markingPaidMany, setMarkingPaidMany] = useState(false);
   const [nfTarget, setNfTarget] = useState<Romaneio | null>(null);
   const [nfImporting, setNfImporting] = useState(false);
+  const nfImportingRef = useRef(false);
   const [nfDragActive, setNfDragActive] = useState(false);
   const nfInputRef = useRef<HTMLInputElement>(null);
   const inspectingNfInputRef = useRef<HTMLInputElement>(null);
@@ -530,30 +531,61 @@ export default function Romaneios() {
   const importarNotasVinculadas = async (files: FileList | File[], targetOverride?: Romaneio) => {
     const target = targetOverride ?? nfTarget;
     if (!target) return;
+    if (nfImportingRef.current) {
+      toast.info("Aguarde a importação de NF-e em andamento.");
+      return;
+    }
     const selected = Array.from(files).filter((file) => /\.(xml|pdf)$/i.test(file.name));
     if (!selected.length) return toast.error("Selecione NF-e em PDF ou XML.");
+    const NF_BATCH_SIZE = 5;
+    nfImportingRef.current = true;
     setNfImporting(true);
+    let importadas = 0;
+    let atualizadas = 0;
+    let interrompida = false;
+    const falhas: Array<{ nome: string; erro: string }> = [];
     try {
-      const items: Array<{ nome: string; tipo: "xml" | "pdf"; conteudo: string }> = [];
-      for (const file of selected) {
-        if (file.name.toLowerCase().endsWith(".xml")) {
-          items.push({ nome: file.name, tipo: "xml", conteudo: await file.text() });
-        } else {
-          const texto = await extrairTextoPdf(file, undefined, { forceOcr: false });
-          items.push({ nome: file.name, tipo: "pdf", conteudo: texto });
+      // Processa somente um pequeno lote de cada vez para nao saturar o Neon.
+      for (let offset = 0; offset < selected.length; offset += NF_BATCH_SIZE) {
+        const items: Array<{ nome: string; tipo: "xml" | "pdf"; conteudo: string }> = [];
+        for (const file of selected.slice(offset, offset + NF_BATCH_SIZE)) {
+          try {
+            if (file.name.toLowerCase().endsWith(".xml")) {
+              items.push({ nome: file.name, tipo: "xml", conteudo: await file.text() });
+            } else {
+              const texto = await extrairTextoPdf(file, undefined, { forceOcr: false });
+              items.push({ nome: file.name, tipo: "pdf", conteudo: texto });
+            }
+          } catch (error: any) {
+            falhas.push({ nome: file.name, erro: error?.message ?? "Não foi possível ler o arquivo." });
+          }
+        }
+        if (!items.length) continue;
+        try {
+          const response = await api.post(`/manifestos/${target.id}/notas-fiscais/importar`, { items }, { timeout: 240_000 });
+          importadas += Number(response.data?.importadas ?? 0);
+          atualizadas += Number(response.data?.atualizadas ?? 0);
+          if (Array.isArray(response.data?.falhas)) falhas.push(...response.data.falhas);
+        } catch (error: any) {
+          interrompida = true;
+          toast.error("A importação foi interrompida por sobrecarga ou falha de rede. Verifique as notas vinculadas antes de reenviar: o último lote pode ter sido salvo.");
+          break; // Nunca repetir automaticamente gravacoes com retorno incerto.
+        }
+        if (offset + NF_BATCH_SIZE < selected.length) {
+          await new Promise((resolve) => window.setTimeout(resolve, 350));
         }
       }
-      const response = await api.post(`/manifestos/${target.id}/notas-fiscais/importar`, { items }, { timeout: 240_000 });
-      const { importadas = 0, atualizadas = 0, falhas = [] } = response.data ?? {};
-      if (importadas || atualizadas) {
+      if (importadas + atualizadas > 0) {
         toast.success(`${importadas + atualizadas} NF-e vinculada(s) ao romaneio e enviada(s) ao BI.`);
-        await carregarNotasVinculadas(target.id);
       }
-      if (falhas.length) toast.error(falhas.map((x: any) => `${x.nome}: ${x.erro}`).join(" | "));
-      if (!falhas.length && !targetOverride) setNfTarget(null);
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message ?? "Não foi possível vincular as notas fiscais.");
-    } finally { setNfImporting(false); setNfDragActive(false); }
+      await carregarNotasVinculadas(target.id);
+      if (falhas.length) toast.error(falhas.slice(0, 5).map((x) => `${x.nome}: ${x.erro}`).join(" | ") + (falhas.length > 5 ? ` e mais ${falhas.length - 5} arquivo(s).` : ""));
+      if (!interrompida && !falhas.length && !targetOverride) setNfTarget(null);
+    } finally {
+      nfImportingRef.current = false;
+      setNfImporting(false);
+      setNfDragActive(false);
+    }
   };
 
   // Mapas O(1): a tela fazia Array.find para cliente/produto repetidas vezes

@@ -1,0 +1,35 @@
+{
+  "version": "1",
+  "files": [
+    {
+      "path": "client/src/lib/comissao.ts",
+      "oldSha256": "a3d6733613e81c1eb1f0fa13d44b5050c649b7b1f1fc397d54c82d3ba63b19cf",
+      "newSha256": "cc32656e58ea108831a03263dfa8a62ad2df1dd36836aef3a5ea3ecc823405cc"
+    },
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "oldSha256": "13f2488c32b56933238b40575980e230bbfd7d2e198f56ebc099a057ab207590",
+      "newSha256": "403594c4e76988fc660a04dd4196aed01f78010576a30d043e93774c26cac3b6"
+    },
+    {
+      "path": "server/utils/comissao.ts",
+      "oldSha256": "f324e0e21046e27be1841d20674b9d42c91687941d0e58702d9eaf1dca658d53",
+      "newSha256": "fb787ecd9cf084b159793efca72a6817e03c928438d3972ba15f07b8c1eedbeb"
+    },
+    {
+      "path": "server/services/viagens.service.ts",
+      "oldSha256": "f720236d824b193e18abe9b2434d381147e5983363163da29fad118f40047816",
+      "newSha256": "7216fb3f98b46d26dbf9915155f57169bac168eb7a3d50525e6fa0ae2356f21e"
+    },
+    {
+      "path": "tests/comissao-vigencia-0110-fontes-atuais.test.mjs",
+      "oldSha256": "b09a8f5ca8ed0588d5cbb66a6291a23e10396f0f8f4945e3041203aa6ec910d4",
+      "newSha256": "6772b15965cd869cc5e7ae9f0168bf7fc4dc16a5500f4001609c095f3c0ceb26"
+    },
+    {
+      "path": "tests/comissao-acerto-0110.test.mjs",
+      "oldSha256": null,
+      "newSha256": "c3bfbebdc47fb3a07e2fe9afd3889eb2966c0e5891074c60caedab96482ee64a"
+    }
+  ]
+}

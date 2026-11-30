@@ -1,7 +1,7 @@
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../utils/app-error.js";
 
-export const LICENSE_MODULES = ["TRANSPORTES", "AGRO"] as const;
+export const LICENSE_MODULES = ["TRANSPORTES", "AGRO", "PISCINAS"] as const;
 export type LicenseModule = (typeof LICENSE_MODULES)[number];
 export type LicenseStatus = "ATIVA" | "VENCIDA" | "SUSPENSA" | "NAO_CONTRATADO" | "ILIMITADA";
 
@@ -100,7 +100,7 @@ export function userLicenseSummaries(role: string, rows: LicenseRow[], now = new
 
 
 function moduleDisplayName(module: LicenseModule) {
-  return module === "TRANSPORTES" ? "Transportes" : "Agro";
+  return module === "TRANSPORTES" ? "Transportes" : module === "AGRO" ? "Agro" : "Piscinas";
 }
 
 export async function assertUserModuleAccess(userId: string, _jwtRole: string, module: LicenseModule) {

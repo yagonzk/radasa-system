@@ -1,0 +1,26 @@
+[
+  {
+    "path": "client/src/lib/comissao.ts",
+    "exists": true
+  },
+  {
+    "path": "client/src/pages/Viagens.tsx",
+    "exists": true
+  },
+  {
+    "path": "server/utils/comissao.ts",
+    "exists": true
+  },
+  {
+    "path": "server/services/viagens.service.ts",
+    "exists": true
+  },
+  {
+    "path": "tests/comissao-vigencia-0110-fontes-atuais.test.mjs",
+    "exists": true
+  },
+  {
+    "path": "tests/comissao-acerto-0110.test.mjs",
+    "exists": false
+  }
+]

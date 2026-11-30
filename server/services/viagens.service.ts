@@ -1,9 +1,9 @@
-﻿import { prisma } from "../lib/prisma.js";
+import { prisma } from "../lib/prisma.js";
 import { AppError } from "../utils/app-error.js";
 import { parseDateOnly } from "../utils/date.js";
 import { created, dateOnly, number } from "../utils/serialize.js";
 import { createHash } from "node:crypto";
-import { valorComissaoPorDestino } from "../utils/comissao.js";
+import { valorComissaoPorDestino, resolverAtualizacaoComissaoViagem } from "../utils/comissao.js";
 import { assertEditVersion, diffIds, runWithConcurrency } from "../utils/concurrency.js";
 
 const serialize = (item: any) => {
@@ -254,11 +254,28 @@ async function resolverCustosAutomaticosViagem(input: any, atual?: any, db: any 
   const valorAbastecimento = abastecimentosSelecionados.reduce((total: number, abastecimento: any) => total + number(abastecimento.valorTotal), 0);
 
   const cidadeEntrega = String(input.cidadeEntrega ?? atual?.cidadeEntrega ?? "");
-  const locais = await db.local.findMany({ select: { cidade: true, uf: true, valorComissao: true } });
+  const locais = await db.local.findMany({ select: { cidade: true, uf: true, valorComissao: true, createdAt: true } });
   const local = locais.find((item: any) => normalizeCidade(item.cidade) === normalizeCidade(cidadeEntrega));
-  const valorComissao = local
-    ? valorComissaoPorDestino({ cidade: local.cidade, uf: local.uf, valorLegado: number(local.valorComissao) })
-    : 0;
+  const dataViagem = input.dataManifesto ?? atual?.dataManifesto;
+  const mesmoDestino = Boolean(atual) && normalizeCidade(atual.cidadeEntrega) === normalizeCidade(cidadeEntrega);
+  const mesmaData = Boolean(atual) && dateOnly(atual.dataManifesto) === dateOnly(
+    typeof dataViagem === "string" ? parseDateOnly(dataViagem) : dataViagem,
+  );
+  // Editar despesas ou valores de frete não muda a comissão histórica já registrada.
+  // A comissão da viagem não muda ao editar outras despesas. Uma opção
+  // explícita na tela permite corrigir este acerto para a tarifa vigente.
+  const comissaoTabela = local ? valorComissaoPorDestino({
+    cidade: local.cidade, uf: local.uf, valorLegado: number(local.valorComissao),
+    localCreatedAt: (local as any).createdAt, dataViagem,
+  }) : 0;
+  const valorComissao = resolverAtualizacaoComissaoViagem({
+    comissaoTabela,
+    comissaoRegistrada: number(atual?.valorComissao),
+    comissaoRecebida: input.valorComissao,
+    dataViagem,
+    mesmoDestino,
+    mesmaData,
+  });
 
   return { abastecimentoIds, abastecimentosSelecionados, valorAbastecimento, valorComissao };
 }
@@ -648,13 +665,15 @@ export const viagensService = {
     const comissaoPersistida = number(viagem.valorComissao);
     let valorComissaoRentabilidade = comissaoPersistida;
     if (valorComissaoRentabilidade === 0) {
-      const locais = await prisma.local.findMany({ select: { cidade: true, uf: true, valorComissao: true } });
+      const locais = await prisma.local.findMany({ select: { cidade: true, uf: true, valorComissao: true, createdAt: true } });
       const localComissao = locais.find((item) => normalizeCidade(item.cidade) === normalizeCidade(viagem.cidadeEntrega));
       if (localComissao) {
         valorComissaoRentabilidade = valorComissaoPorDestino({
           cidade: localComissao.cidade,
           uf: localComissao.uf,
           valorLegado: number(localComissao.valorComissao),
+          dataViagem: viagem.dataManifesto,
+          localCreatedAt: localComissao.createdAt,
         });
       }
     }

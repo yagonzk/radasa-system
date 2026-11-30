@@ -1,0 +1,283 @@
+{
+  "geradoEm": "2026-10-26T20:22:47.593Z",
+  "bancoAlvo": "ep-aged-poetry-aunb85mw-pooler.c-10.us-east-1.aws.neon.tech/neondb",
+  "modo": "APLICACAO",
+  "periodo": "01/10/2026 a 31/10/2026",
+  "viagensCom275": 18,
+  "candidatas": [
+    {
+      "id": "604e139d-ef3c-42be-9948-00008787506f",
+      "codigo": "RAD-00081",
+      "dataManifesto": "2026-10-05",
+      "cidadeEntrega": "Juara",
+      "motoristaId": "6e25adc5-c7ff-4770-b321-3c8d52e557e8",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "af7f2eb2-60e3-475d-a639-31673e5df2ad",
+      "codigo": "RAD-00080",
+      "dataManifesto": "2026-10-05",
+      "cidadeEntrega": "Nova Mutum",
+      "motoristaId": "452d6839-c129-4dc8-8331-10c063984e44",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "1f20fecd-5437-4a1d-8506-9395c5995520",
+      "codigo": "RAD-00083",
+      "dataManifesto": "2026-10-07",
+      "cidadeEntrega": "Juína",
+      "motoristaId": "6e25adc5-c7ff-4770-b321-3c8d52e557e8",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "99abb11d-f3ae-4556-8f72-81119ae124bb",
+      "codigo": "RAD-00082",
+      "dataManifesto": "2026-10-07",
+      "cidadeEntrega": "Alta Floresta",
+      "motoristaId": "1c39b355-89d9-4134-af74-4d1b72017f2d",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 2
+    },
+    {
+      "id": "b51832d1-3e71-4b01-a49a-40088c09bbf7",
+      "codigo": "RAD-00085",
+      "dataManifesto": "2026-10-09",
+      "cidadeEntrega": "Campos de Júlio",
+      "motoristaId": "6e25adc5-c7ff-4770-b321-3c8d52e557e8",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "ed169d9b-54fd-4592-b2dd-be4ef5529693",
+      "codigo": "RAD-00086",
+      "dataManifesto": "2026-10-13",
+      "cidadeEntrega": "Nova Mutum",
+      "motoristaId": "11141b50-4be2-441b-9a94-5d3910b875c9",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "55a42ecd-edbb-4244-99b1-f368e51c8d36",
+      "codigo": "RAD-00087",
+      "dataManifesto": "2026-10-14",
+      "cidadeEntrega": "Alta Floresta",
+      "motoristaId": "15e9ad7a-67f5-4d8b-826e-2b6509f3a000",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "51e8dcc5-87e6-468d-84a5-4e1dd829980b",
+      "codigo": "RAD-00089",
+      "dataManifesto": "2026-10-15",
+      "cidadeEntrega": "Tabaporã",
+      "motoristaId": "1c39b355-89d9-4134-af74-4d1b72017f2d",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 2
+    },
+    {
+      "id": "6e512ad4-588c-4820-85d4-0ab7c9c3a9ea",
+      "codigo": "RAD-00090",
+      "dataManifesto": "2026-10-15",
+      "cidadeEntrega": "Lucas do Rio Verde",
+      "motoristaId": "11141b50-4be2-441b-9a94-5d3910b875c9",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "aa3eb17c-3343-436b-aa8e-f71899e95ed1",
+      "codigo": "RAD-00091",
+      "dataManifesto": "2026-10-15",
+      "cidadeEntrega": "Campo Novo do Parecis",
+      "motoristaId": "6e25adc5-c7ff-4770-b321-3c8d52e557e8",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "ae2b0a88-a181-4418-a92b-f360c52caa11",
+      "codigo": "RAD-00093",
+      "dataManifesto": "2026-10-16",
+      "cidadeEntrega": "Colíder",
+      "motoristaId": "15e9ad7a-67f5-4d8b-826e-2b6509f3a000",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "8a5bab8d-0350-457b-9e61-879c4627150f",
+      "codigo": "RAD-00092",
+      "dataManifesto": "2026-10-19",
+      "cidadeEntrega": "Paranaíta",
+      "motoristaId": "11141b50-4be2-441b-9a94-5d3910b875c9",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "d843c847-cc0f-4b0e-aa84-3bd317f06491",
+      "codigo": "RAD-00095",
+      "dataManifesto": "2026-10-19",
+      "cidadeEntrega": "Nova Mutum",
+      "motoristaId": "15e9ad7a-67f5-4d8b-826e-2b6509f3a000",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "dde171b4-57ea-4ac8-b19c-ecfb132ca2d9",
+      "codigo": "RAD-00096",
+      "dataManifesto": "2026-10-19",
+      "cidadeEntrega": "Juína",
+      "motoristaId": "6e25adc5-c7ff-4770-b321-3c8d52e557e8",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "eb1868ae-ded3-418e-b839-cce0d5edfcbc",
+      "codigo": "RAD-00094",
+      "dataManifesto": "2026-10-19",
+      "cidadeEntrega": "Juara",
+      "motoristaId": "1c39b355-89d9-4134-af74-4d1b72017f2d",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "3a33ae90-800a-4aae-a283-41c9212adfdb",
+      "codigo": "RAD-00098",
+      "dataManifesto": "2026-10-21",
+      "cidadeEntrega": "Cotriguaçu",
+      "motoristaId": "15e9ad7a-67f5-4d8b-826e-2b6509f3a000",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "f89c00f3-1255-4307-a409-ca4a4c1eb17f",
+      "codigo": "RAD-00100",
+      "dataManifesto": "2026-10-22",
+      "cidadeEntrega": "Campo Novo do Parecis",
+      "motoristaId": "6e25adc5-c7ff-4770-b321-3c8d52e557e8",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    },
+    {
+      "id": "3aa9c998-8bf4-4b97-a883-ac77c51eed2e",
+      "codigo": "RAD-00101",
+      "dataManifesto": "2026-10-23",
+      "cidadeEntrega": "Nova Mutum",
+      "motoristaId": "15e9ad7a-67f5-4d8b-826e-2b6509f3a000",
+      "valorOriginal": 275,
+      "novoValor": 300,
+      "editVersion": 1
+    }
+  ],
+  "ignoradas": [],
+  "resumoIgnoradas": {},
+  "resultado": [
+    {
+      "id": "604e139d-ef3c-42be-9948-00008787506f",
+      "codigo": "RAD-00081",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "af7f2eb2-60e3-475d-a639-31673e5df2ad",
+      "codigo": "RAD-00080",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "1f20fecd-5437-4a1d-8506-9395c5995520",
+      "codigo": "RAD-00083",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "99abb11d-f3ae-4556-8f72-81119ae124bb",
+      "codigo": "RAD-00082",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "b51832d1-3e71-4b01-a49a-40088c09bbf7",
+      "codigo": "RAD-00085",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "ed169d9b-54fd-4592-b2dd-be4ef5529693",
+      "codigo": "RAD-00086",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "55a42ecd-edbb-4244-99b1-f368e51c8d36",
+      "codigo": "RAD-00087",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "51e8dcc5-87e6-468d-84a5-4e1dd829980b",
+      "codigo": "RAD-00089",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "6e512ad4-588c-4820-85d4-0ab7c9c3a9ea",
+      "codigo": "RAD-00090",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "aa3eb17c-3343-436b-aa8e-f71899e95ed1",
+      "codigo": "RAD-00091",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "ae2b0a88-a181-4418-a92b-f360c52caa11",
+      "codigo": "RAD-00093",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "8a5bab8d-0350-457b-9e61-879c4627150f",
+      "codigo": "RAD-00092",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "d843c847-cc0f-4b0e-aa84-3bd317f06491",
+      "codigo": "RAD-00095",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "dde171b4-57ea-4ac8-b19c-ecfb132ca2d9",
+      "codigo": "RAD-00096",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "eb1868ae-ded3-418e-b839-cce0d5edfcbc",
+      "codigo": "RAD-00094",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "3a33ae90-800a-4aae-a283-41c9212adfdb",
+      "codigo": "RAD-00098",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "f89c00f3-1255-4307-a409-ca4a4c1eb17f",
+      "codigo": "RAD-00100",
+      "estado": "ATUALIZADA"
+    },
+    {
+      "id": "3aa9c998-8bf4-4b97-a883-ac77c51eed2e",
+      "codigo": "RAD-00101",
+      "estado": "ATUALIZADA"
+    }
+  ]
+}

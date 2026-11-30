@@ -123,7 +123,7 @@ export const dreOperacionalService = {
       () => prisma.ordemServico.findMany({where:{status:"CONCLUIDA",dataConclusao:r.date},select:{id:true,numero:true,veiculoId:true,tipo:true,dataConclusao:true,valorPecas:true,valorMaoObra:true,valorOutros:true,desconto:true}}),
       () => prisma.lancamentoFinanceiro.findMany({where:{dataCompetencia:r.date,status:{not:"CANCELADO"}},select:{id:true,tipo:true,descricao:true,categoria:true,subcategoria:true,valor:true,dataCompetencia:true,clienteId:true,veiculoId:true,viagemId:true,centroCustoId:true,numeroDocumento:true,fornecedor:true}}),
       () => prisma.ciot.findMany({where:{dataInicio:r.date},select:{id:true,empresaId:true,clienteId:true,motoristaId:true,veiculoId:true,tipoOperacao:true,origemCidade:true,origemUf:true,destinoCidade:true,destinoUf:true,dataInicio:true,empresa:{select:{razaoSocial:true,nomeFantasia:true}},ctes:{select:{id:true,numero:true,chave:true,valorFrete:true,valorPedagio:true,dataEmissao:true,origemCidade:true,origemUf:true,destinoCidade:true,destinoUf:true}}}}),
-      () => prisma.local.findMany({select:{cidade:true,uf:true,valorComissao:true}})
+      () => prisma.local.findMany({select:{cidade:true,uf:true,valorComissao:true,createdAt:true}})
     ] as const, 3);
 
     const vehicleById = new Map(veiculos.map(v=>[v.id,v]));
@@ -195,7 +195,7 @@ export const dreOperacionalService = {
       tripCount++; totalKm += number(v.distanciaKm); const plateKey=normPlate(v.placa)||"SEM-PLACA"; const ve=getAgg(entity,plateKey,v.placa||"Sem placa"); ve.km+=number(v.distanciaKm);ve.viagens.add(v.id);
       const dr=getAgg(driver,v.motoristaId,v.motorista.nome||"Sem motorista");dr.km+=number(v.distanciaKm);dr.viagens.add(v.id);
       if(v.clienteId){const cl=getAgg(client,v.clienteId,clientById.get(v.clienteId)?.nomeFantasia||"Sem cliente");cl.km+=number(v.distanciaKm);cl.viagens.add(v.id)}
-      const loc=locais.find(l=>norm(l.cidade)===norm(v.cidadeEntrega)); const commission=loc?valorComissaoPorDestino({cidade:loc.cidade,uf:loc.uf,valorLegado:number(loc.valorComissao)}):number(v.valorComissao);
+      const loc=locais.find(l=>norm(l.cidade)===norm(v.cidadeEntrega)); const persistida=number(v.valorComissao); const commission=persistida!==0?persistida:(loc?valorComissaoPorDestino({cidade:loc.cidade,uf:loc.uf,valorLegado:number(loc.valorComissao),localCreatedAt:loc.createdAt,dataViagem:v.dataManifesto}):0);
       const costs:[[string,number],...Array<[string,number]>]=[["Pedágios pagos",number(v.valorPedagio)],["Diárias",number(v.valorDiaria)],["Ajudantes",number(v.valorChapa)],["Comissão de motorista",commission],["Despesas de viagem",number(v.valorCustoExtra)],["Outros custos diretos",number(v.valorMulta)]];
       for(const [label,val] of costs){if(!val)continue;add(direct,label,val);ensureMonth(v.dataManifesto).custos+=val;ve.custos+=val;dr.custos+=val;if(v.clienteId)getAgg(client,v.clienteId,clientById.get(v.clienteId)?.nomeFantasia||"Sem cliente").custos+=val;}
     }

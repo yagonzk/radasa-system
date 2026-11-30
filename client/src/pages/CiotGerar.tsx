@@ -1,5 +1,12 @@
 import { formatCpfCnpjInput } from "@/lib/documentMasks";
+import { reconciliarContratantesCte } from "../../../shared/ciot-xml-sugestoes.js";
+import {
+  contratantesAdicionaisValidos,
+  documentosUnicos,
+  pendenciasContratantesFracionada,
+} from "../../../shared/ciot-fracionada.js";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   AlertTriangle,
   Check,
@@ -48,6 +55,7 @@ import {
   useVeiculos,
 } from "@/lib/store";
 import { toast } from "sonner";
+import { preencherJanelaComprovanteCiot } from "@/lib/ciot-comprovante";
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
@@ -240,17 +248,6 @@ function inferAxlesFromVehicle(
   return "9";
 }
 
-function uniqueCnpjs(value: string) {
-  return Array.from(
-    new Set(
-      value
-        .split(",")
-        .map((item) => digits(item))
-        .filter(Boolean),
-    ),
-  );
-}
-
 function formFromItem(item: Ciot): FormState {
   return {
     contratanteRazaoSocial: item.contratanteRazaoSocial || "",
@@ -283,7 +280,7 @@ function formFromItem(item: Ciot): FormState {
     descontos: decimalInput(item.descontos ?? 0),
     formaPagamento: item.formaPagamento ?? "",
     favorecidoPix: item.favorecidoPix ?? "",
-    cnpjsCargaFracionada: item.cnpjsCargaFracionada ?? "",
+    cnpjsCargaFracionada: contratantesAdicionaisValidos(item.cnpjsCargaFracionada, item.contratanteCnpj).join(", "),
     observacoes: item.observacoes ?? "",
     ctes: item.ctes ?? [],
   };
@@ -511,10 +508,9 @@ export default function CiotGerarPage() {
     }
     if (!form.dataInicio) errors[2].push("Informe a data de início.");
     if (form.tipoOperacao === "FRACIONADA") {
-      const cnpjs = uniqueCnpjs(form.cnpjsCargaFracionada);
-      if (cnpjs.length < 2) {
-        errors[2].push("Informe pelo menos dois CNPJs para carga fracionada.");
-      }
+      errors[2].push(...pendenciasContratantesFracionada(
+        form.contratanteCnpj, form.cnpjsCargaFracionada,
+      ));
     }
 
     if (decimal(form.valorFrete) <= 0) {
@@ -648,6 +644,10 @@ export default function CiotGerarPage() {
   const openEdit = (item: Ciot) => {
     setEditing(item);
     setForm(formFromItem(item));
+    if (item.tipoOperacao === "FRACIONADA" &&
+        documentosUnicos(item.cnpjsCargaFracionada).includes(digits(item.contratanteCnpj ?? ""))) {
+      toast.warning("Rascunho antigo: o contratante principal foi retirado da lista de adicionais. Confira e salve antes de emitir.");
+    }
     setAnttFields(complementaryFromItem(item));
     const raw = (item.payloadAntt ?? {}) as any;
     setAnttChecklist(raw?.antt?.checklist ?? []);
@@ -658,11 +658,6 @@ export default function CiotGerarPage() {
       setDebugOpen(true);
     } else setWizardOpen(true);
   };
-
-  const cnpjsDosCtes = (ctes: CiotCte[]) =>
-    Array.from(
-      new Set(ctes.map((cte) => digits(cte.destinatarioCnpj)).filter(Boolean)),
-    );
 
   const contratadoPrincipalDosCtes = (ctes: CiotCte[]) =>
     ctes.reduce<CiotCte | undefined>((principal, atual) => {
@@ -680,18 +675,8 @@ export default function CiotGerarPage() {
     }, undefined);
 
   const resumoDosCtes = (ctes: CiotCte[]) => {
-    const cnpjs = Array.from(
-      new Set(
-        ctes
-          .map((cte) => digits(cte.tomadorCnpj || cte.remetenteCnpj))
-          .filter(Boolean),
-      ),
-    );
-    const fracionada = ctes.length > 1 && cnpjs.length > 1;
-
+    // CT-e fornece apenas carga/valores; os contratantes e o tipo são manuais.
     return {
-      tipoOperacao: fracionada ? ("FRACIONADA" as const) : ("LOTACAO" as const),
-      cnpjs,
       contratadoPrincipal: contratadoPrincipalDosCtes(ctes),
       pesoKg: ctes.reduce((sum, item) => sum + Number(item.pesoKg || 0), 0),
       valorMercadoria: ctes.reduce(
@@ -845,17 +830,12 @@ export default function CiotGerarPage() {
         );
         const resumo = resumoDosCtes(ctes);
         const contratadoPrincipal = primeiroCte;
+        const sugestaoXml = reconciliarContratantesCte(ctes, current.ctes, current);
 
         return {
           ...current,
-          contratanteRazaoSocial:
-            current.contratanteRazaoSocial ||
-            primeiroCte.tomadorNome ||
-            primeiroCte.remetenteNome,
-          contratanteCnpj:
-            current.contratanteCnpj ||
-            primeiroCte.tomadorCnpj ||
-            primeiroCte.remetenteCnpj,
+          contratanteRazaoSocial: sugestaoXml.contratanteRazaoSocial,
+          contratanteCnpj: sugestaoXml.contratanteCnpj,
           empresaId: empresaEmitente.id,
           rntrc: empresaEmitente.rntrc ?? "",
           contratadoRazaoSocial: empresaEmitente.razaoSocial,
@@ -869,7 +849,7 @@ export default function CiotGerarPage() {
             contratadoPrincipal.destinoCidade,
           contratadoUf:
             contratadoPrincipal.destinatarioUf ?? contratadoPrincipal.destinoUf,
-          tipoOperacao: resumo.tipoOperacao,
+          tipoOperacao: sugestaoXml.tipoOperacao,
           origemCidade: current.origemCidade || primeiroCte.origemCidade,
           origemUf: current.origemUf || primeiroCte.origemUf,
           destinoCidade: current.destinoCidade || primeiroCte.destinoCidade,
@@ -882,8 +862,7 @@ export default function CiotGerarPage() {
           valorMercadoria: decimalInput(resumo.valorMercadoria),
           valorFrete: decimalInput(resumo.valorFrete),
           valorPedagio: decimalInput(resumo.valorPedagio),
-          cnpjsCargaFracionada:
-            resumo.tipoOperacao === "FRACIONADA" ? resumo.cnpjs.join(", ") : "",
+          cnpjsCargaFracionada: sugestaoXml.cnpjsCargaFracionada,
           ctes,
         };
       });
@@ -932,13 +911,13 @@ export default function CiotGerarPage() {
       const ctes = current.ctes.filter((item) => item.chave !== chave);
       const resumo = resumoDosCtes(ctes);
       const contratadoPrincipal = resumo.contratadoPrincipal;
+      const sugestaoXml = reconciliarContratantesCte(ctes, current.ctes, current);
 
       return {
         ...current,
         ctes,
-        tipoOperacao: resumo.tipoOperacao,
-        cnpjsCargaFracionada:
-          resumo.tipoOperacao === "FRACIONADA" ? resumo.cnpjs.join(", ") : "",
+        tipoOperacao: sugestaoXml.tipoOperacao,
+        cnpjsCargaFracionada: sugestaoXml.cnpjsCargaFracionada,
         pesoKg: decimalInput(resumo.pesoKg),
         valorMercadoria: decimalInput(resumo.valorMercadoria),
         valorFrete: decimalInput(resumo.valorFrete),
@@ -1046,7 +1025,7 @@ export default function CiotGerarPage() {
       valorLiquido,
       formaPagamento: form.formaPagamento.trim(),
       favorecidoPix: form.favorecidoPix.trim(),
-      cnpjsCargaFracionada: uniqueCnpjs(form.cnpjsCargaFracionada).join(", "),
+      cnpjsCargaFracionada: contratantesAdicionaisValidos(form.cnpjsCargaFracionada, form.contratanteCnpj).join(", "),
       ctes: form.ctes,
 
       ...(form.dataFim ? { dataFim: form.dataFim } : {}),
@@ -1200,6 +1179,12 @@ export default function CiotGerarPage() {
       )
     )
       return;
+    // Abre durante o clique do usuário; evita bloqueio de popup após a chamada ANTT.
+    const janelaComprovante = window.open("", "_blank", "width=980,height=850");
+    if (janelaComprovante) {
+      janelaComprovante.document.write('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Radasa · CIOT</title><body style="font:16px Arial,sans-serif;padding:40px;color:#075181">Aguardando confirmação da ANTT para preparar o comprovante...</body></html>');
+      janelaComprovante.document.close();
+    }
     setAnttSending(true);
     try {
       const response = await api.post(
@@ -1210,23 +1195,51 @@ export default function CiotGerarPage() {
         },
       );
       const result = response.data as any;
-      if (result.success) {
+      if (result.success && result.item?.status === "AUTORIZADO" && result.item?.numeroCiot) {
+        /* RADASA_CIOT_FECHAR_CONFERENCIA_APOS_ANTT_V1 */
+        // Desmonta os dois dialogs ANTES de abrir o dialogo de impressao/PDF.
+        // flushSync evita o overlay preso enquanto o navegador processa a impressao.
+        flushSync(() => {
+          setChoiceOpen(false);
+          setWizardOpen(false);
+          setDebugOpen(false);
+          setPreparedPayload(null);
+        });
+if (janelaComprovante) {
+          const motorista = motoristas.find(m => m.id === result.item.motoristaId);
+          const veiculo = veiculos.find(v => v.id === result.item.veiculoId);
+          preencherJanelaComprovanteCiot(janelaComprovante, result.item, { motorista, veiculo }, true);
+        } else {
+          toast.info("CIOT autorizado. Permita pop-ups ou abra o comprovante em CIOTs gerados.");
+        }
         toast.success(
-          `CIOT ${result.item.numeroCiot}${result.item.codigoVerificador} autorizado${integration.environment === "homologacao" ? " em homologação (sem validade operacional)" : ""}.`,
+          `CIOT ${result.item.numeroCiot}${result.item.codigoVerificador ?? ""} autorizado${integration.environment === "homologacao" ? " em homologação (sem validade operacional)" : ""}.`,
         );
       } else {
+        janelaComprovante?.close();
         toast.error(
           result.item?.mensagemRetorno || "ANTT não autorizou a operação.",
           { duration: 15000 },
         );
       }
       setEditing(result.item);
-      await refresh();
-      setPreparedPayload({
-        ...(preparedPayload ?? {}),
-        retornoAntt: response.data,
-      });
+      try {
+        await refresh();
+      } catch {
+        // A emissão foi concluída: falha no refresh não deve fechar o comprovante.
+        toast.warning("Atualize a página para ver o resultado mais recente do CIOT.");
+      }
+      if (result.success && result.item?.status === "AUTORIZADO" && result.item?.numeroCiot) {
+        setPreparedPayload(null);
+      } else {
+        // Retém diagnóstico quando o registro não foi autorizado.
+        setPreparedPayload({
+          ...(preparedPayload ?? {}),
+          retornoAntt: response.data,
+        });
+      }
     } catch (error: any) {
+      janelaComprovante?.close();
       toast.error(apiValidationMessage(error), { duration: 15000 });
       const current = await api
         .get<Ciot>(`/ciots/${editing.id}`)
@@ -1803,7 +1816,7 @@ export default function CiotGerarPage() {
                         rows={4}
                       />
                       <p className="text-xs text-muted-foreground">
-                        Informe os CNPJs separados por vírgula.
+                        O XML sugere tomadores distintos; confira quem realmente contratou o frete antes de emitir. Edite os CPF/CNPJs se necessário. O principal não pode aparecer entre os adicionais.
                       </p>
                     </Field>
                   )}

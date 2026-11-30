@@ -1,0 +1,1881 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  GERENTE
+  BORRACHARIA
+  MANUTENCAO
+  VISUALIZACAO
+  USER
+}
+
+enum TipoManifesto {
+  BONIFICACAO_LEBRINHA
+  ACERTAR_LEBRINHA
+  RECEBER_CLIENTE
+  VASILHAME
+}
+
+enum StatusMotorista {
+  ATIVO
+  FERIAS
+  DEMITIDO
+}
+
+enum TipoMovimentacaoEstoque {
+  ENTRADA
+  SAIDA
+}
+
+enum StatusCiot {
+  RASCUNHO
+  PRONTO_ENVIO
+  PROCESSANDO
+  AUTORIZADO
+  REJEITADO
+  CANCELADO
+  ENCERRADO
+}
+
+enum TipoOperacaoCiot {
+  LOTACAO
+  FRACIONADA
+  TAC_AGREGADO
+}
+
+enum SubcategoriaVeiculo {
+  CAMINHAO
+  CARRO
+  MOTO
+}
+
+
+enum StatusDemanda {
+  BACKLOG
+  A_FAZER
+  EM_ANDAMENTO
+  AGUARDANDO
+  CONCLUIDA
+}
+
+enum PrioridadeDemanda {
+  BAIXA
+  MEDIA
+  ALTA
+  URGENTE
+}
+
+enum TipoDespesaViagem {
+  PEDAGIO
+  DIARIA
+  CHAPA
+  MANUTENCAO
+  ESTACIONAMENTO
+  ALIMENTACAO
+  OUTROS
+}
+
+
+model Demanda {
+  id          String            @id @default(cuid())
+  titulo      String
+  descricao   String            @default("") @db.Text
+  status      StatusDemanda     @default(A_FAZER)
+  prioridade  PrioridadeDemanda @default(MEDIA)
+  responsavel String            @default("")
+  etiquetas   String[]          @default([])
+  dataPrazo   DateTime?         @db.Date
+  ordem       Int               @default(0)
+  arquivada   Boolean           @default(false)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([status, ordem])
+  @@index([dataPrazo])
+  @@index([arquivada])
+  @@map("demandas")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  username     String     @unique
+  email        String     @unique
+  telefone     String     @default("")
+  cpf          String?    @unique
+  fotoPerfil   String?    @db.Text
+  passwordHash String
+  role         UserRole   @default(VISUALIZACAO)
+  active       Boolean    @default(true)
+  motoristaId  String?
+  permissoes   Json       @default("{}")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  auditLogs    AuditLog[]
+  passwordResetTokens PasswordResetToken[]
+  moduleLicenses ModuleLicense[]
+  agroMovimentacoes AgroMovimentacao[]
+  agroOperacoes AgroOperacao[]
+  agroTransferencias AgroTransferencia[]
+  agroInventarios AgroInventario[]
+
+  @@map("users")
+}
+
+
+model ModuleLicense {
+  id        String   @id @default(cuid())
+  userId    String
+  module    String
+  active    Boolean  @default(true)
+  unlimited Boolean  @default(false)
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, module])
+  @@index([module, active, expiresAt])
+  @@map("module_licenses")
+}
+
+
+
+enum AgroTipoMovimentacao {
+  ENTRADA
+  SAIDA
+  AJUSTE_ENTRADA
+  AJUSTE_SAIDA
+  TRANSFERENCIA_ENTRADA
+  TRANSFERENCIA_SAIDA
+  INVENTARIO_ENTRADA
+  INVENTARIO_SAIDA
+}
+
+enum AgroStatusInventario {
+  ABERTO
+  FINALIZADO
+  CANCELADO
+}
+
+enum AgroStatusLavoura {
+  PLANEJADA
+  EM_ANDAMENTO
+  CONCLUIDA
+}
+
+enum AgroTipoOperacao {
+  PLANTIO
+  ADUBACAO
+  PULVERIZACAO
+  APLICACAO
+  MONITORAMENTO
+  COLHEITA
+  OUTROS
+}
+
+model AgroFazenda {
+  id          String   @id @default(cuid())
+  nome        String   @unique
+  cidade      String   @default("")
+  uf          String   @default("")
+  areaTotalHa Decimal  @default(0) @db.Decimal(16, 3)
+  observacoes String   @default("") @db.Text
+  ativo       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  talhoes     AgroTalhao[]
+
+  @@index([ativo, nome])
+  @@map("agro_fazendas")
+}
+
+model AgroTalhao {
+  id          String   @id @default(cuid())
+  fazendaId   String
+  nome        String
+  areaHa      Decimal  @default(0) @db.Decimal(16, 3)
+  observacoes String   @default("") @db.Text
+  ativo       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  fazenda     AgroFazenda @relation(fields: [fazendaId], references: [id], onDelete: Restrict)
+  lavouras    AgroLavoura[]
+
+  @@unique([fazendaId, nome])
+  @@index([fazendaId, ativo])
+  @@map("agro_talhoes")
+}
+
+model AgroSafra {
+  id         String   @id @default(cuid())
+  nome       String   @unique
+  dataInicio DateTime? @db.Date
+  dataFim    DateTime? @db.Date
+  ativo      Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  lavouras   AgroLavoura[]
+
+  @@index([ativo, nome])
+  @@map("agro_safras")
+}
+
+model AgroCultura {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lavouras  AgroLavoura[]
+
+  @@index([ativo, nome])
+  @@map("agro_culturas")
+}
+
+model AgroLavoura {
+  id                   String             @id @default(cuid())
+  talhaoId             String
+  safraId              String
+  culturaId            String
+  areaHa               Decimal            @default(0) @db.Decimal(16, 3)
+  status               AgroStatusLavoura  @default(PLANEJADA)
+  dataPlantio          DateTime?          @db.Date
+  dataPrevisaoColheita DateTime?          @db.Date
+  observacoes          String             @default("") @db.Text
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  talhao               AgroTalhao         @relation(fields: [talhaoId], references: [id], onDelete: Restrict)
+  safra                AgroSafra          @relation(fields: [safraId], references: [id], onDelete: Restrict)
+  cultura              AgroCultura        @relation(fields: [culturaId], references: [id], onDelete: Restrict)
+  operacoes             AgroOperacao[]
+
+  @@unique([talhaoId, safraId, culturaId])
+  @@index([safraId, status])
+  @@index([culturaId, status])
+  @@map("agro_lavouras")
+}
+
+model AgroOperacao {
+  id          String            @id @default(cuid())
+  lavouraId   String
+  tipo        AgroTipoOperacao
+  data        DateTime          @db.Date
+  areaHa      Decimal           @default(0) @db.Decimal(16, 3)
+  responsavel String            @default("")
+  documento   String            @default("")
+  observacoes String            @default("") @db.Text
+  createdById String?
+  createdAt   DateTime          @default(now())
+  lavoura     AgroLavoura       @relation(fields: [lavouraId], references: [id], onDelete: Restrict)
+  createdBy   User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  movimentacoes AgroMovimentacao[]
+
+  @@index([lavouraId, data])
+  @@index([tipo, data])
+  @@map("agro_operacoes")
+}
+
+model AgroEstoqueLocal {
+  id          String   @id @default(cuid())
+  codigo      String   @unique
+  nome        String   @unique
+  descricao   String   @default("")
+  ativo       Boolean  @default(true)
+  principal   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  movimentacoes AgroMovimentacao[]
+  transferenciasOrigem AgroTransferencia[] @relation("AgroTransferenciaOrigem")
+  transferenciasDestino AgroTransferencia[] @relation("AgroTransferenciaDestino")
+  inventarios AgroInventario[]
+  posicoes AgroEstoquePosicao[]
+
+  @@index([ativo, nome])
+  @@map("agro_estoque_locais")
+}
+
+model AgroEstoquePosicao {
+  id          String   @id @default(cuid())
+  localId     String
+  codigo      String
+  nome        String   @default("")
+  setor       String   @default("")
+  tipo        String   @default("PRATELEIRA")
+  linha       Int
+  coluna      Int
+  observacoes String   @default("") @db.Text
+  ativo       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  local       AgroEstoqueLocal @relation(fields: [localId], references: [id], onDelete: Restrict)
+  movimentacoes AgroMovimentacao[]
+  transferenciasOrigem AgroTransferencia[] @relation("AgroTransferenciaPosicaoOrigem")
+  transferenciasDestino AgroTransferencia[] @relation("AgroTransferenciaPosicaoDestino")
+  inventarioItens AgroInventarioItem[]
+
+  @@unique([localId, codigo])
+  @@unique([localId, linha, coluna])
+  @@index([localId, ativo, linha, coluna])
+  @@map("agro_estoque_posicoes")
+}
+
+model AgroProduto {
+  id             String   @id @default(cuid())
+  codigo         String   @unique
+  nome           String
+  categoria      String   @default("")
+  fabricante     String   @default("")
+  unidadeMedida  String   @default("UN")
+  estoqueMinimo  Decimal  @default(0) @db.Decimal(16, 3)
+  localizacao    String   @default("")
+  controlaLote   Boolean  @default(false)
+  ativo          Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  lotes          AgroLote[]
+  movimentacoes  AgroMovimentacao[]
+  transferencias AgroTransferencia[]
+  inventarioItens AgroInventarioItem[]
+
+  @@index([nome])
+  @@index([categoria, ativo])
+  @@map("agro_produtos")
+}
+
+model AgroLote {
+  id            String   @id @default(cuid())
+  produtoId     String
+  codigo        String
+  validade      DateTime? @db.Date
+  localizacao   String   @default("")
+  observacoes   String   @default("") @db.Text
+  ativo         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  produto       AgroProduto @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+  movimentacoes AgroMovimentacao[]
+  transferencias AgroTransferencia[]
+  inventarioItens AgroInventarioItem[]
+
+  @@unique([produtoId, codigo])
+  @@index([produtoId, ativo])
+  @@index([validade])
+  @@map("agro_lotes")
+}
+
+model AgroMovimentacao {
+  id            String   @id @default(cuid())
+  produtoId     String
+  loteId        String?
+  localId       String
+  tipo          AgroTipoMovimentacao
+  quantidade    Decimal  @db.Decimal(16, 3)
+  valorUnitario Decimal  @default(0) @db.Decimal(16, 4)
+  data          DateTime @db.Date
+  responsavel   String   @default("")
+  destino       String   @default("")
+  documento     String   @default("")
+  observacoes   String   @default("") @db.Text
+  createdById   String?
+  agroOperacaoId String?
+  transferenciaId String?
+  inventarioId String?
+  posicaoId String?
+  createdAt     DateTime @default(now())
+  produto       AgroProduto @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+  lote          AgroLote? @relation(fields: [loteId], references: [id], onDelete: SetNull)
+  local         AgroEstoqueLocal @relation(fields: [localId], references: [id], onDelete: Restrict)
+  posicao       AgroEstoquePosicao? @relation(fields: [posicaoId], references: [id], onDelete: SetNull)
+  createdBy     User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  agroOperacao  AgroOperacao? @relation(fields: [agroOperacaoId], references: [id], onDelete: SetNull)
+  transferencia AgroTransferencia? @relation(fields: [transferenciaId], references: [id], onDelete: SetNull)
+  inventario    AgroInventario? @relation(fields: [inventarioId], references: [id], onDelete: SetNull)
+
+  @@index([data])
+  @@index([produtoId, data])
+  @@index([loteId, data])
+  @@index([localId, data])
+  @@index([posicaoId, data])
+  @@index([tipo, data])
+  @@index([agroOperacaoId])
+  @@index([transferenciaId])
+  @@index([inventarioId])
+  @@map("agro_movimentacoes")
+}
+
+model AgroTransferencia {
+  id            String   @id @default(cuid())
+  produtoId     String
+  loteId        String?
+  localOrigemId String
+  localDestinoId String
+  posicaoOrigemId String?
+  posicaoDestinoId String?
+  quantidade    Decimal  @db.Decimal(16, 3)
+  valorUnitario Decimal  @default(0) @db.Decimal(16, 4)
+  data          DateTime @db.Date
+  responsavel   String   @default("")
+  documento     String   @default("")
+  observacoes   String   @default("") @db.Text
+  createdById   String?
+  createdAt     DateTime @default(now())
+  produto       AgroProduto @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+  lote          AgroLote? @relation(fields: [loteId], references: [id], onDelete: SetNull)
+  localOrigem   AgroEstoqueLocal @relation("AgroTransferenciaOrigem", fields: [localOrigemId], references: [id], onDelete: Restrict)
+  localDestino  AgroEstoqueLocal @relation("AgroTransferenciaDestino", fields: [localDestinoId], references: [id], onDelete: Restrict)
+  posicaoOrigem AgroEstoquePosicao? @relation("AgroTransferenciaPosicaoOrigem", fields: [posicaoOrigemId], references: [id], onDelete: SetNull)
+  posicaoDestino AgroEstoquePosicao? @relation("AgroTransferenciaPosicaoDestino", fields: [posicaoDestinoId], references: [id], onDelete: SetNull)
+  createdBy     User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  movimentacoes AgroMovimentacao[]
+
+  @@index([data])
+  @@index([produtoId, data])
+  @@index([localOrigemId, data])
+  @@index([localDestinoId, data])
+  @@index([posicaoOrigemId, data])
+  @@index([posicaoDestinoId, data])
+  @@map("agro_transferencias")
+}
+
+model AgroInventario {
+  id          String   @id @default(cuid())
+  localId     String
+  data        DateTime @db.Date
+  status      AgroStatusInventario @default(ABERTO)
+  descricao   String   @default("")
+  observacoes String   @default("") @db.Text
+  createdById String?
+  finalizadoEm DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  local       AgroEstoqueLocal @relation(fields: [localId], references: [id], onDelete: Restrict)
+  createdBy   User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  itens       AgroInventarioItem[]
+  movimentacoes AgroMovimentacao[]
+
+  @@index([localId, data])
+  @@index([status, data])
+  @@map("agro_inventarios")
+}
+
+model AgroInventarioItem {
+  id             String   @id @default(cuid())
+  inventarioId   String
+  produtoId      String
+  loteId         String?
+  posicaoId      String?
+  saldoSistema   Decimal  @default(0) @db.Decimal(16, 3)
+  contagemFisica Decimal  @default(0) @db.Decimal(16, 3)
+  diferenca      Decimal  @default(0) @db.Decimal(16, 3)
+  custoUnitario  Decimal  @default(0) @db.Decimal(16, 4)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  inventario     AgroInventario @relation(fields: [inventarioId], references: [id], onDelete: Cascade)
+  produto        AgroProduto @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+  lote           AgroLote? @relation(fields: [loteId], references: [id], onDelete: SetNull)
+  posicao        AgroEstoquePosicao? @relation(fields: [posicaoId], references: [id], onDelete: SetNull)
+
+  @@unique([inventarioId, produtoId, loteId, posicaoId])
+  @@index([produtoId])
+  @@index([loteId])
+  @@index([posicaoId])
+  @@map("agro_inventario_itens")
+}
+
+
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model Motorista {
+  id                       String          @id @default(cuid())
+  nome                     String
+  cpf                      String
+  rg                       String          @default("")
+  dataNascimento           DateTime?       @db.Date
+  telefone                 String          @default("")
+  email                    String          @default("")
+  endereco                 String          @default("")
+  cidade                   String          @default("")
+  uf                       String          @default("")
+  cep                      String          @default("")
+  salarioBase              Decimal         @db.Decimal(14, 2)
+  dataAdmissao             DateTime?       @db.Date
+  cnhNumero                String          @default("")
+  cnhRegistro              String          @default("")
+  cnhCategoria             String          @default("")
+  cnhValidade              DateTime?       @db.Date
+  cnhEmissao               DateTime?       @db.Date
+  primeiraHabilitacao      DateTime?       @db.Date
+  moppValidade             DateTime?       @db.Date
+  toxicologicoValidade     DateTime?       @db.Date
+  cnhPdfNome               String          @default("")
+  cnhPdfUrl                String          @default("") @db.Text
+  toxicologicoPdfNome      String          @default("")
+  toxicologicoPdfUrl       String          @default("") @db.Text
+  observacoes              String          @default("") @db.Text
+  status                   StatusMotorista @default(ATIVO)
+  createdAt                DateTime        @default(now())
+  updatedAt                DateTime        @updatedAt
+  viagens                  Viagem[]
+  fechamentos              Fechamento[]
+  ciots                    Ciot[]
+  veiculos                 Veiculo[]
+  multas                   Multa[]
+
+  @@index([nome])
+  @@index([cpf])
+  @@index([cnhValidade])
+  @@map("motoristas")
+}
+
+model Chapa {
+  id        String   @id @default(cuid())
+  nome      String
+  telefone  String   @default("")
+  cpf       String   @default("")
+  cidade    String   @default("")
+  chavePix  String   @default("")
+  valorFixo Decimal  @db.Decimal(14, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([nome])
+  @@index([cpf])
+  @@map("chapas")
+}
+
+model Cliente {
+  id             String          @id @default(cuid())
+  nomeFantasia   String
+  razaoSocial    String          @default("")
+  codigoInterno  String
+  cnpj           String          @default("")
+  email          String
+  telefone       String
+  enderecoFiscal String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  manifestos     Manifesto[]
+  manifestoProdutos ManifestoProduto[]
+  abastecimentos Abastecimento[]
+  ciots          Ciot[]
+  precosFiscais  FiscalPrecoProduto[]
+
+  @@index([nomeFantasia])
+  @@index([codigoInterno])
+  @@index([cnpj])
+  @@map("clientes")
+}
+
+model Fornecedor {
+  id             String   @id @default(cuid())
+  razaoSocial    String
+  nomeFantasia   String   @default("")
+  documento      String   @default("")
+  tipos          String[] @default([])
+  telefone       String   @default("")
+  email          String   @default("")
+  endereco       String   @default("")
+  cidade         String   @default("")
+  uf             String   @default("")
+  contato        String   @default("")
+  observacoes    String   @default("") @db.Text
+  ativo          Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ordensServico  OrdemServico[]
+  notasEstoque    EstoqueNotaFiscal[]
+
+  @@index([razaoSocial])
+  @@index([nomeFantasia])
+  @@index([documento])
+  @@index([ativo])
+  @@map("fornecedores")
+}
+
+model Produto {
+  id                   String                 @id @default(cuid())
+  nome                 String
+  codigoInterno        String
+  categoriaEstoque     String                 @default("Produtos de piscina")
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  manifestos           ManifestoProduto[]
+  abastecimentos       AbastecimentoProduto[]
+  precosFiscais        FiscalPrecoProduto[]
+
+  @@index([nome])
+  @@index([codigoInterno])
+  @@map("produtos")
+}
+
+
+model FiscalPrecoProduto {
+  id                    String   @id @default(cuid())
+  produtoId             String
+  clienteId             String?
+  vigenciaInicio        DateTime @db.Date
+  custoUnitarioLebrinha Decimal  @db.Decimal(14, 4)
+  vendaUnitarioCliente  Decimal  @db.Decimal(14, 4)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  produto               Produto  @relation(fields: [produtoId], references: [id], onDelete: Cascade)
+  cliente               Cliente? @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@index([produtoId])
+  @@index([clienteId])
+  @@index([vigenciaInicio])
+  @@index([produtoId, clienteId, vigenciaInicio])
+  @@map("fiscal_precos_produtos")
+}
+
+
+model EstoqueProduto {
+  id             String                 @id @default(cuid())
+  nome           String
+  codigoInterno  String
+  categoria      String                 @default("Produtos de Piscina")
+  subcategoria   String                 @default("")
+  ncm            String                 @default("")
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  movimentacoes  EstoqueMovimentacao[]
+  ordensServicoItens OrdemServicoItem[]
+
+  @@index([nome])
+  @@index([codigoInterno])
+  @@index([categoria])
+  @@map("estoque_produtos")
+}
+
+model EstoqueNotaFiscal {
+  id            String               @id @default(cuid())
+  chave         String               @unique
+  numero        String               @default("")
+  serie         String               @default("")
+  dataEmissao   DateTime             @db.Date
+  fornecedorId  String?
+  xmlUrl        String?              @db.Text
+  xmlName       String?
+  pdfUrl        String?              @db.Text
+  pdfName       String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  fornecedor    Fornecedor?          @relation(fields: [fornecedorId], references: [id], onDelete: SetNull)
+  movimentacoes EstoqueMovimentacao[]
+
+  @@index([fornecedorId])
+  @@index([dataEmissao])
+  @@map("estoque_notas_fiscais")
+}
+
+model EstoqueSubcategoria {
+  id        String   @id @default(cuid())
+  nome      String
+  categoria String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([categoria, nome])
+  @@index([categoria])
+  @@map("estoque_subcategorias")
+}
+
+model EstoqueTipoProduto {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([nome])
+  @@map("estoque_tipos_produto")
+}
+
+model Local {
+  id            String             @id @default(cuid())
+  cidade        String
+  uf            String?            @db.VarChar(2)
+  valorComissao Decimal            @db.Decimal(14, 2)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  fechamentos   FechamentoViagem[]
+
+  @@index([cidade])
+  @@index([uf])
+  @@map("locais")
+}
+
+model Veiculo {
+  id                     String           @id @default(cuid())
+  placa                  String
+  modelo                 String?
+  marca                  String           @default("")
+  renavam                String           @default("")
+  chassi                 String           @default("")
+  anoFabricacao          Int?
+  anoModelo              Int?
+  cor                    String           @default("")
+  combustivel            String           @default("")
+  proprietario           String           @default("")
+  situacaoOperacional    String           @default("DISPONIVEL")
+  subcategoria           SubcategoriaVeiculo?
+  motoristaId            String?
+  quantidadePneus        Int              @default(10)
+  quantidadeEstepes      Int              @default(1)
+  crlvValidade           DateTime?        @db.Date
+  ipvaVencimento         DateTime?        @db.Date
+  ipvaPago               Boolean          @default(false)
+  ipvaValor              Decimal          @default(0) @db.Decimal(14, 2)
+  licenciamentoVencimento DateTime?       @db.Date
+  licenciamentoValor     Decimal          @default(0) @db.Decimal(14, 2)
+  seguroValidade         DateTime?        @db.Date
+  seguroValor            Decimal          @default(0) @db.Decimal(14, 2)
+  rntrc                  String           @default("")
+  crlvPdfNome            String           @default("")
+  crlvPdfUrl             String           @default("") @db.Text
+  observacoes            String           @default("") @db.Text
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+  abastecimentos         Abastecimento[]
+  instalacoesPneus       PneuInstalacao[] @relation("VeiculoInstalacoes")
+  instalacoesComoCarreta PneuInstalacao[] @relation("CarretaInstalacoes")
+  rodiziosPneus          PneuRodizio[]    @relation("VeiculoRodizios")
+  rodiziosComoCarreta    PneuRodizio[]    @relation("CarretaRodizios")
+  ciots                  Ciot[]
+  motorista              Motorista?       @relation(fields: [motoristaId], references: [id], onDelete: SetNull)
+  multas                  Multa[]
+
+  @@index([placa])
+  @@index([renavam])
+  @@index([subcategoria])
+  @@index([motoristaId])
+  @@index([crlvValidade])
+  @@index([ipvaVencimento])
+  @@map("veiculos")
+}
+
+model Multa {
+  id             String    @id @default(cuid())
+  veiculoId      String
+  motoristaId    String?
+  autoInfracao   String    @default("")
+  codigoInfracao String    @default("")
+  orgaoAutuador  String    @default("")
+  dataInfracao   DateTime  @db.Date
+  hora           String    @default("")
+  local          String    @default("")
+  descricao      String    @default("") @db.Text
+  pontos         Int       @default(0)
+  valorOriginal  Decimal   @default(0) @db.Decimal(14, 2)
+  valorAtual     Decimal   @default(0) @db.Decimal(14, 2)
+  vencimento     DateTime? @db.Date
+  status         String    @default("PENDENTE")
+  observacoes    String    @default("") @db.Text
+  documentoUrl   String?   @db.Text
+  documentoNome  String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  veiculo        Veiculo   @relation(fields: [veiculoId], references: [id], onDelete: Cascade)
+  motorista      Motorista? @relation(fields: [motoristaId], references: [id], onDelete: SetNull)
+
+  @@index([veiculoId])
+  @@index([motoristaId])
+  @@index([dataInfracao])
+  @@index([vencimento])
+  @@index([status])
+  @@index([autoInfracao])
+  @@map("multas")
+}
+
+model Viagem {
+  id                 String    @id @default(cuid())
+  codigo             String?   @unique
+  status             String    @default("PLANEJADA")
+  placa              String
+  motoristaId        String
+  clienteId          String?
+  valorFrete         Decimal   @db.Decimal(14, 2)
+  dataManifesto      DateTime  @db.Date
+  cidadeOrigem       String    @default("")
+  cidadeEntrega      String
+  rotas              String[]  @default([])
+  distanciaKm        Decimal   @db.Decimal(14, 2)
+  kmSaida            Decimal?  @db.Decimal(14, 1)
+  kmChegada          Decimal?  @db.Decimal(14, 1)
+  dataSaida          DateTime?
+  previsaoChegada    DateTime?
+  dataChegada        DateTime?
+  valorPedagio       Decimal   @db.Decimal(14, 2)
+  valorDiaria        Decimal   @db.Decimal(14, 2)
+  valorAbastecimento Decimal   @db.Decimal(14, 2)
+  abastecimentoId   String?
+  valorComissao     Decimal   @default(0) @db.Decimal(14, 2)
+  valorChapa         Decimal   @db.Decimal(14, 2)
+  valorMulta         Decimal   @default(0) @db.Decimal(14, 2)
+  custoExtraTag      String    @default("")
+  valorCustoExtra    Decimal   @default(0) @db.Decimal(14, 2)
+  observacoes        String    @default("") @db.Text
+  editVersion        Int       @default(1)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  motorista          Motorista @relation(fields: [motoristaId], references: [id], onDelete: Restrict)
+  abastecimento      Abastecimento? @relation(fields: [abastecimentoId], references: [id], onDelete: SetNull)
+  abastecimentosVinculados ViagemAbastecimento[]
+  despesasExtrato    ViagemDespesaExtrato[]
+
+  @@index([motoristaId])
+  @@index([abastecimentoId])
+  @@index([clienteId])
+  @@index([placa])
+  @@index([status])
+  @@index([dataManifesto])
+  @@map("viagens")
+}
+
+model ViagemAbastecimento {
+  viagemId         String
+  abastecimentoId  String
+  valorVinculado   Decimal       @db.Decimal(14, 2)
+  createdAt        DateTime      @default(now())
+  viagem           Viagem        @relation(fields: [viagemId], references: [id], onDelete: Cascade)
+  abastecimento    Abastecimento @relation(fields: [abastecimentoId], references: [id], onDelete: Cascade)
+
+  @@id([viagemId, abastecimentoId])
+  @@index([abastecimentoId])
+  @@map("viagem_abastecimentos")
+}
+
+model Fechamento {
+  id             String             @id @default(cuid())
+  motoristaId    String
+  dataInicio     DateTime           @db.Date
+  dataFim        DateTime           @db.Date
+  salarioFixo    Decimal            @default(0) @db.Decimal(14, 2)
+  valorComissoes Decimal            @default(0) @db.Decimal(14, 2)
+  valorTotal     Decimal            @db.Decimal(14, 2)
+  createdAt      DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  motorista   Motorista          @relation(fields: [motoristaId], references: [id], onDelete: Restrict)
+  viagens     FechamentoViagem[]
+
+  @@index([motoristaId])
+  @@index([dataInicio, dataFim])
+  @@map("fechamentos")
+}
+
+model FechamentoViagem {
+  id           String     @id @default(cuid())
+  fechamentoId String
+  localId      String
+  quantidade   Int
+  dataViagem   DateTime?  @db.Date
+  fechamento   Fechamento @relation(fields: [fechamentoId], references: [id], onDelete: Cascade)
+  local        Local      @relation(fields: [localId], references: [id], onDelete: Restrict)
+
+  @@index([fechamentoId])
+  @@index([localId])
+  @@index([dataViagem])
+  @@map("fechamento_viagens")
+}
+
+model Manifesto {
+  id                    String             @id @default(cuid())
+  clienteId             String
+  dataManifesto         DateTime           @db.Date
+  tipoManifesto         TipoManifesto
+  pdfUrl                String?            @db.Text
+  transportadoraCodigo  String             @default("")
+  transportadoraNome    String             @default("")
+  veiculoCodigo         String             @default("")
+  placaVeiculo          String             @default("")
+  modeloVeiculo         String             @default("")
+  romaneios             String             @default("") @db.Text
+  notasFiscais          String             @default("") @db.Text
+  preFechamentoComissao            Decimal @default(0) @db.Decimal(14, 2)
+  preFechamentoPedagio             Decimal @default(0) @db.Decimal(14, 2)
+  preFechamentoAbastecimento       Decimal @default(0) @db.Decimal(14, 2)
+  preFechamentoComissaoPaga        Boolean @default(false)
+  preFechamentoPedagioPago         Boolean @default(false)
+  preFechamentoAbastecimentoPago   Boolean @default(false)
+  createdAt             DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  cliente       Cliente            @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  produtos      ManifestoProduto[]
+  nfesBi        BiNfe[]
+
+  @@index([clienteId])
+  @@index([dataManifesto])
+  @@map("manifestos")
+}
+
+model ManifestoProduto {
+  id            String         @id @default(cuid())
+  manifestoId   String
+  produtoId     String
+  clienteId     String?
+  romaneio      String         @default("")
+  notaFiscal    String         @default("")
+  serieNf       String         @default("")
+  instrucaoCobranca String     @default("") @db.Text
+  quantidade    Decimal        @db.Decimal(14, 3)
+  valorUnitario Decimal        @db.Decimal(14, 2)
+  valorTotal    Decimal        @db.Decimal(14, 2)
+  tipoManifesto TipoManifesto?
+  pagoCliente   Boolean?
+  manifesto     Manifesto      @relation(fields: [manifestoId], references: [id], onDelete: Cascade)
+  produto       Produto        @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+  cliente       Cliente?       @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+
+  @@index([manifestoId])
+  @@index([produtoId])
+  @@index([clienteId])
+  @@map("manifesto_produtos")
+}
+
+model Ciot {
+  id                   String           @id @default(cuid())
+  idSequencial         Int              @unique @default(autoincrement())
+  clienteId            String?
+  empresaId            String?
+  contratanteRazaoSocial String          @default("")
+  contratanteNomeFantasia String         @default("")
+  contratanteCnpj       String           @default("")
+  contratadoRazaoSocial String           @default("")
+  contratadoNomeFantasia String          @default("")
+  contratadoCnpj       String           @default("")
+  contratadoInscricaoEstadual String     @default("")
+  contratadoEndereco   String           @default("") @db.Text
+  contratadoCidade     String           @default("")
+  contratadoUf         String           @default("")
+  motoristaId          String
+  veiculoId            String
+  tipoOperacao         TipoOperacaoCiot
+  status               StatusCiot       @default(RASCUNHO)
+  rntrc                String
+  origemCidade         String
+  origemUf             String
+  destinoCidade        String
+  destinoUf            String
+  dataInicio           DateTime         @db.Date
+  dataFim              DateTime?        @db.Date
+  naturezaCarga        String
+  pesoKg               Decimal          @default(0) @db.Decimal(14, 3)
+  valorFrete           Decimal          @default(0) @db.Decimal(14, 2)
+  valorPedagio         Decimal          @default(0) @db.Decimal(14, 2)
+  outrosValores        Decimal          @default(0) @db.Decimal(14, 2)
+  descontos            Decimal          @default(0) @db.Decimal(14, 2)
+  valorLiquido         Decimal          @default(0) @db.Decimal(14, 2)
+  formaPagamento       String           @default("")
+  favorecidoPix        String           @default("")
+  payloadAntt          Json?
+  preparadoEm          DateTime?
+  observacoes          String?          @db.Text
+  numeroCiot           String?
+  codigoVerificador    String?
+  protocolo            String?
+  mensagemRetorno      String?          @db.Text
+  valorMercadoria      Decimal          @default(0) @db.Decimal(14, 2)
+  cnpjsCargaFracionada String           @default("") @db.Text
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  cliente              Cliente?         @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  empresa              Empresa?         @relation(fields: [empresaId], references: [id], onDelete: SetNull)
+  motorista            Motorista        @relation(fields: [motoristaId], references: [id], onDelete: Restrict)
+  veiculo              Veiculo          @relation(fields: [veiculoId], references: [id], onDelete: Restrict)
+  ctes                 CiotCte[]
+
+  @@index([clienteId])
+  @@index([empresaId])
+  @@index([motoristaId])
+  @@index([veiculoId])
+  @@index([status])
+  @@index([dataInicio])
+  @@map("ciots")
+}
+
+model CiotCte {
+  id               String   @id @default(cuid())
+  ciotId           String
+  chave            String
+  numero           String
+  serie            String   @default("")
+  emitenteCnpj     String   @default("")
+  emitenteNome     String   @default("")
+  emitenteNomeFantasia String @default("")
+  emitenteInscricaoEstadual String @default("")
+  emitenteEndereco String @default("") @db.Text
+  emitenteCidade   String @default("")
+  emitenteUf       String @default("")
+  remetenteCnpj    String   @default("")
+  remetenteNome    String   @default("")
+  destinatarioCnpj String   @default("")
+  destinatarioNome String   @default("")
+  tomadorCnpj      String   @default("")
+  tomadorNome      String   @default("")
+  origemCidade     String   @default("")
+  origemUf         String   @default("")
+  destinoCidade    String   @default("")
+  destinoUf        String   @default("")
+  produto          String   @default("")
+  ncm              String   @default("")
+  pesoKg           Decimal  @default(0) @db.Decimal(14, 3)
+  valorMercadoria  Decimal  @default(0) @db.Decimal(14, 2)
+  valorFrete       Decimal  @default(0) @db.Decimal(14, 2)
+  valorPedagio      Decimal  @default(0) @db.Decimal(14, 2)
+  xmlUrl           String?  @db.Text
+  arquivoNome      String   @default("")
+  dataEmissao      DateTime? @db.Date
+  createdAt        DateTime @default(now())
+  ciot             Ciot     @relation(fields: [ciotId], references: [id], onDelete: Cascade)
+
+  @@unique([ciotId, chave])
+  @@index([ciotId])
+  @@index([chave])
+  @@map("ciot_ctes")
+}
+
+model Abastecimento {
+  id                        String                 @id @default(cuid())
+  clienteId                 String
+  veiculoId                 String
+  chaveNfe                  String?                @unique
+  numeroNfe                 String                 @default("")
+  serieNfe                  String                 @default("")
+  emitenteCnpj              String                 @default("")
+  emitenteRazaoSocial       String                 @default("")
+  emitenteNomeFantasia      String                 @default("")
+  emitenteInscricaoEstadual String                 @default("")
+  emitenteEndereco          String                 @default("") @db.Text
+  emitenteCidade            String                 @default("")
+  emitenteUf                String                 @default("")
+  destinatarioCnpjCpf       String                 @default("")
+  destinatarioRazaoSocial   String                 @default("")
+  destinatarioEndereco      String                 @default("") @db.Text
+  destinatarioCidade        String                 @default("")
+  destinatarioUf            String                 @default("")
+  naturezaOperacao          String                 @default("")
+  placaXml                  String                 @default("")
+  hodometroOrigem           String                 @default("") @db.Text
+  valorProdutos             Decimal                @default(0) @db.Decimal(14, 2)
+  valorFrete                Decimal                @default(0) @db.Decimal(14, 2)
+  valorSeguro               Decimal                @default(0) @db.Decimal(14, 2)
+  valorOutros               Decimal                @default(0) @db.Decimal(14, 2)
+  valorIcms                 Decimal                @default(0) @db.Decimal(14, 2)
+  valorPis                  Decimal                @default(0) @db.Decimal(14, 2)
+  valorCofins               Decimal                @default(0) @db.Decimal(14, 2)
+  informacoesComplementares String                 @default("") @db.Text
+  dataEmissao               DateTime               @db.Date
+  valorDesconto             Decimal                @default(0) @db.Decimal(14, 2)
+  valorTotal                Decimal                @db.Decimal(14, 2)
+  hodometro                 Decimal                @db.Decimal(14, 1)
+  pdfUrl                    String?                @db.Text
+  xmlUrl                    String?                @db.Text
+  createdAt                 DateTime               @default(now())
+  updatedAt                 DateTime               @updatedAt
+  cliente                   Cliente                @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  veiculo                   Veiculo                @relation(fields: [veiculoId], references: [id], onDelete: Restrict)
+  produtos                  AbastecimentoProduto[]
+  viagens                   Viagem[]
+  viagensVinculadas         ViagemAbastecimento[]
+
+  @@index([clienteId])
+  @@index([veiculoId])
+  @@index([dataEmissao])
+  @@index([emitenteCnpj])
+  @@map("abastecimentos")
+}
+
+model AbastecimentoProduto {
+  id               String        @id @default(cuid())
+  abastecimentoId  String
+  produtoId        String
+  quantidadeLitros Decimal       @db.Decimal(14, 3)
+  valorUnitario    Decimal       @db.Decimal(14, 4)
+  valorTotal       Decimal       @db.Decimal(14, 2)
+  abastecimento    Abastecimento @relation(fields: [abastecimentoId], references: [id], onDelete: Cascade)
+  produto          Produto       @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+
+  @@index([abastecimentoId])
+  @@index([produtoId])
+  @@map("abastecimento_produtos")
+}
+
+enum StatusPneu {
+  ESTOQUE
+  INSTALADO
+  MANUTENCAO
+  RECAPAGEM
+  DESCARTADO
+}
+
+enum TipoPneu {
+  DIRECIONAL
+  TRACAO
+  LIVRE
+}
+
+enum CondicaoPneu {
+  NOVO
+  USADO
+  RECAPADO
+  AGUARDANDO_RECAPAGEM
+}
+
+enum TipoEventoPneu {
+  COMPRA
+  ALTERACAO
+  STATUS
+  FOTO
+  INSTALACAO
+  RETIRADA
+  RODIZIO
+  SULCO
+  CALIBRAGEM
+  RECAPAGEM
+  CONSERTO
+  INSPECAO
+}
+
+model EstoqueMovimentacao {
+  id            String                  @id @default(cuid())
+  produtoId     String
+  notaFiscalId  String?
+  tipo          TipoMovimentacaoEstoque
+  quantidade    Decimal                 @db.Decimal(14, 3)
+  valorUnitario Decimal                 @default(0) @db.Decimal(14, 2)
+  valorTotal    Decimal                 @default(0) @db.Decimal(14, 2)
+  data          DateTime                @db.Date
+  observacoes   String?
+  codigoFornecedor String @default("")
+  unidade       String @default("")
+  pdfUrl        String?                 @db.Text
+  pdfName       String?
+  xmlUrl        String?                 @db.Text
+  xmlName       String?
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  produto       EstoqueProduto          @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+  notaFiscal    EstoqueNotaFiscal?       @relation(fields: [notaFiscalId], references: [id], onDelete: SetNull)
+
+  @@index([produtoId])
+  @@index([notaFiscalId])
+  @@index([codigoFornecedor])
+  @@index([tipo])
+  @@index([data])
+  @@map("estoque_movimentacoes")
+}
+
+model Pneu {
+  id                   String                 @id @default(cuid())
+  numeroFogo           String                 @unique
+  codigoBarras         String?
+  qrCode               String?
+  marca                String
+  modelo               String
+  medida               String
+  aro                  String?
+  dot                  String
+  numeroSerie          String?
+  tipo                 TipoPneu
+  valorCompra          Decimal                @db.Decimal(14, 2)
+  fornecedor           String
+  dataCompra           DateTime               @db.Date
+  maxRecapagens        Int                    @default(0)
+  recapagensRealizadas Int                    @default(0)
+  status               StatusPneu             @default(ESTOQUE)
+  condicao             CondicaoPneu           @default(NOVO)
+  sulcoInicial         Decimal?               @db.Decimal(6, 2)
+  sulcoAtual           Decimal?               @db.Decimal(6, 2)
+  kmAtual              Decimal                @default(0) @db.Decimal(14, 1)
+  proximoRodizioKm     Decimal?               @db.Decimal(14, 1)
+  observacoes          String?                @db.Text
+  notaFiscalUrl        String?                @db.Text
+  notaFiscalNome       String?
+  deletedAt            DateTime?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  fotos                PneuFoto[]
+  eventos              PneuEvento[]
+  instalacoes          PneuInstalacao[]
+  rodizioMovimentos    PneuRodizioMovimento[]
+  medicoesSulco        PneuMedicaoSulco[]
+  calibragens          PneuCalibragem[]
+  recapagens           PneuRecapagem[]
+  consertos            PneuConserto[]
+  inspecoes            PneuInspecao[]
+
+  @@index([status])
+  @@index([condicao])
+  @@index([marca])
+  @@index([dataCompra])
+  @@map("pneus")
+}
+
+model PneuFoto {
+  id        String   @id @default(cuid())
+  pneuId    String
+  url       String   @db.Text
+  legenda   String?
+  createdAt DateTime @default(now())
+  pneu      Pneu     @relation(fields: [pneuId], references: [id], onDelete: Cascade)
+
+  @@index([pneuId])
+  @@map("pneu_fotos")
+}
+
+model PneuEvento {
+  id            String         @id @default(cuid())
+  pneuId        String
+  tipo          TipoEventoPneu
+  data          DateTime       @default(now())
+  quilometragem Decimal?       @db.Decimal(14, 1)
+  responsavel   String?
+  observacoes   String?        @db.Text
+  dados         Json?
+  createdAt     DateTime       @default(now())
+  pneu          Pneu           @relation(fields: [pneuId], references: [id], onDelete: Cascade)
+
+  @@index([pneuId])
+  @@index([data])
+  @@map("pneu_eventos")
+}
+
+model PneuInstalacao {
+  id             String      @id @default(cuid())
+  pneuId         String
+  veiculoId      String
+  carretaId      String?
+  eixo           String
+  posicao        String
+  dataInstalacao DateTime    @db.Date
+  kmInstalacao   Decimal     @db.Decimal(14, 1)
+  responsavel    String
+  dataRetirada   DateTime?   @db.Date
+  kmRetirada     Decimal?    @db.Decimal(14, 1)
+  motivoRetirada String?     @db.Text
+  statusDestino  StatusPneu?
+  ativo          Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  pneu           Pneu        @relation(fields: [pneuId], references: [id], onDelete: Restrict)
+  veiculo        Veiculo     @relation("VeiculoInstalacoes", fields: [veiculoId], references: [id], onDelete: Restrict)
+  carreta        Veiculo?    @relation("CarretaInstalacoes", fields: [carretaId], references: [id], onDelete: Restrict)
+
+  @@index([pneuId, ativo])
+  @@index([veiculoId, ativo])
+  @@index([carretaId, ativo])
+  @@index([eixo, posicao])
+  @@map("pneu_instalacoes")
+}
+
+model PneuRodizio {
+  id            String                 @id @default(cuid())
+  veiculoId     String
+  carretaId     String?
+  data          DateTime               @db.Date
+  quilometragem Decimal                @db.Decimal(14, 1)
+  responsavel   String
+  motivo        String                 @db.Text
+  createdAt     DateTime               @default(now())
+  veiculo       Veiculo                @relation("VeiculoRodizios", fields: [veiculoId], references: [id], onDelete: Restrict)
+  carreta       Veiculo?               @relation("CarretaRodizios", fields: [carretaId], references: [id], onDelete: Restrict)
+  movimentos    PneuRodizioMovimento[]
+
+  @@index([veiculoId, data])
+  @@index([carretaId, data])
+  @@map("pneu_rodizios")
+}
+
+model PneuRodizioMovimento {
+  id             String      @id @default(cuid())
+  rodizioId      String
+  pneuId         String
+  eixoOrigem     String
+  posicaoOrigem  String
+  eixoDestino    String
+  posicaoDestino String
+  rodizio        PneuRodizio @relation(fields: [rodizioId], references: [id], onDelete: Cascade)
+  pneu           Pneu        @relation(fields: [pneuId], references: [id], onDelete: Restrict)
+
+  @@index([rodizioId])
+  @@index([pneuId])
+  @@map("pneu_rodizio_movimentos")
+}
+
+model PneuMedicaoSulco {
+  id                 String   @id @default(cuid())
+  pneuId             String
+  data               DateTime @db.Date
+  quilometragem      Decimal? @db.Decimal(14, 1)
+  sulcoInterno       Decimal  @db.Decimal(6, 2)
+  sulcoCentral       Decimal  @db.Decimal(6, 2)
+  sulcoExterno       Decimal  @db.Decimal(6, 2)
+  mediaSulco         Decimal  @db.Decimal(6, 2)
+  percentualDesgaste Decimal  @db.Decimal(6, 2)
+  vidaUtilRestante   Decimal  @db.Decimal(6, 2)
+  responsavel        String
+  observacoes        String?  @db.Text
+  createdAt          DateTime @default(now())
+  pneu               Pneu     @relation(fields: [pneuId], references: [id], onDelete: Cascade)
+
+  @@index([pneuId, data])
+  @@map("pneu_medicoes_sulco")
+}
+
+model PneuCalibragem {
+  id                 String   @id @default(cuid())
+  pneuId             String
+  data               DateTime @db.Date
+  pressaoRecomendada Decimal  @db.Decimal(8, 2)
+  pressaoEncontrada  Decimal  @db.Decimal(8, 2)
+  pressaoAjustada    Decimal  @db.Decimal(8, 2)
+  responsavel        String
+  observacoes        String?  @db.Text
+  createdAt          DateTime @default(now())
+  pneu               Pneu     @relation(fields: [pneuId], references: [id], onDelete: Cascade)
+
+  @@index([pneuId, data])
+  @@map("pneu_calibragens")
+}
+
+model PneuRecapagem {
+  id                String    @id @default(cuid())
+  pneuId            String
+  empresaRecapadora String
+  dataEnvio         DateTime  @db.Date
+  dataRetorno       DateTime? @db.Date
+  valor             Decimal   @db.Decimal(14, 2)
+  garantiaMeses     Int       @default(0)
+  tipoRecapagem     String
+  numeroRecapagem   Int
+  observacoes       String?   @db.Text
+  createdAt         DateTime  @default(now())
+  pneu              Pneu      @relation(fields: [pneuId], references: [id], onDelete: Cascade)
+
+  @@unique([pneuId, numeroRecapagem])
+  @@index([pneuId, dataEnvio])
+  @@map("pneu_recapagens")
+}
+
+model PneuConserto {
+  id          String   @id @default(cuid())
+  pneuId      String
+  tipo        String
+  data        DateTime @db.Date
+  valor       Decimal  @db.Decimal(14, 2)
+  responsavel String
+  observacoes String?  @db.Text
+  fotosAntes  Json?
+  fotosDepois Json?
+  createdAt   DateTime @default(now())
+  pneu        Pneu     @relation(fields: [pneuId], references: [id], onDelete: Cascade)
+
+  @@index([pneuId, data])
+  @@map("pneu_consertos")
+}
+
+model PneuInspecao {
+  id                String   @id @default(cuid())
+  pneuId            String
+  data              DateTime @db.Date
+  responsavel       String
+  pressaoOk         Boolean
+  sulcoOk           Boolean
+  cortes            Boolean  @default(false)
+  bolhas            Boolean  @default(false)
+  trincas           Boolean  @default(false)
+  desgasteIrregular Boolean  @default(false)
+  lonaAparente      Boolean  @default(false)
+  observacoes       String?  @db.Text
+  fotos             Json?
+  createdAt         DateTime @default(now())
+  pneu              Pneu     @relation(fields: [pneuId], references: [id], onDelete: Cascade)
+
+  @@index([pneuId, data])
+  @@map("pneu_inspecoes")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  method    String
+  path      String
+  entityId  String?
+  detalhes  Json?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model Empresa {
+  id                  String    @id @default(cuid())
+  razaoSocial         String
+  nomeFantasia        String?   @default("")
+  cnpj                String    @unique
+  inscricaoEstadual   String?   @default("")
+  rntrc               String?   @default("")
+  antt                String?   @default("")
+  email               String?   @default("")
+  telefone            String?   @default("")
+  cep                 String?   @default("")
+  logradouro          String?   @default("")
+  numero              String?   @default("")
+  complemento         String?   @default("")
+  bairro              String?   @default("")
+  cidade              String?   @default("")
+  uf                  String?   @default("")
+  certificadoArquivo  String?   @default("") @db.Text
+  certificadoSenha    String?   @default("") @db.Text
+  certificadoValidade DateTime?
+  ativa               Boolean   @default(true)
+  empresaPadrao       Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  ciots               Ciot[]
+
+  @@index([cnpj])
+  @@index([empresaPadrao])
+  @@map("empresas")
+}
+
+model Pedagio {
+  id              String   @id @default(cuid())
+  nome            String
+  rodovia         String   @default("")
+  km              String   @default("")
+  cidade          String   @default("")
+  uf              String   @default("")
+  concessionaria  String   @default("")
+  latitude        Decimal  @db.Decimal(10, 7)
+  longitude       Decimal  @db.Decimal(10, 7)
+  raioKm          Decimal  @default(1.5) @db.Decimal(6, 2)
+  valorPorEixo    Decimal  @db.Decimal(12, 2)
+  ativo           Boolean  @default(true)
+  fonte           String   @default("MANUAL")
+  observacoes     String?  @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([ativo])
+  @@index([uf])
+  @@index([rodovia])
+  @@map("pedagios")
+}
+
+
+model CentroCusto {
+  id        String   @id @default(cuid())
+  nome      String
+  tipo      String   @default("ADMINISTRATIVO")
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([nome])
+  @@map("centros_custo")
+}
+
+model LancamentoFinanceiro {
+  id              String    @id @default(cuid())
+  tipo            String
+  descricao       String
+  categoria       String
+  subcategoria    String    @default("")
+  valor           Decimal   @db.Decimal(14, 2)
+  dataCompetencia DateTime  @db.Date
+  dataVencimento  DateTime? @db.Date
+  dataPagamento   DateTime? @db.Date
+  status          String    @default("PENDENTE")
+  clienteId       String?
+  fornecedor      String    @default("")
+  veiculoId       String?
+  viagemId        String?
+  centroCustoId   String?
+  formaPagamento  String    @default("")
+  observacoes     String    @default("") @db.Text
+  numeroDocumento String    @default("")
+  parcelaNumero   Int       @default(1)
+  parcelaTotal    Int       @default(1)
+  grupoParcelamento String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  @@index([tipo])
+  @@index([status])
+  @@index([dataCompetencia])
+  @@index([dataVencimento])
+  @@index([veiculoId])
+  @@index([viagemId])
+  @@index([centroCustoId])
+  @@index([grupoParcelamento])
+  @@map("lancamentos_financeiros")
+}
+
+
+model BaixaFinanceira {
+  id           String   @id @default(cuid())
+  lancamentoId String
+  valor        Decimal  @db.Decimal(14, 2)
+  data         DateTime @db.Date
+  formaPagamento String @default("")
+  observacoes  String   @default("") @db.Text
+  comprovanteNome String?
+  comprovanteUrl  String? @db.Text
+  createdAt    DateTime @default(now())
+  @@index([lancamentoId])
+  @@index([data])
+  @@map("baixas_financeiras")
+}
+
+model PlanoManutencao {
+  id              String   @id @default(cuid())
+  veiculoId       String
+  nome            String
+  categoria       String   @default("PREVENTIVA")
+  intervaloKm     Decimal? @db.Decimal(14, 2)
+  intervaloDias   Int?
+  ultimoKm        Decimal? @db.Decimal(14, 2)
+  ultimaData      DateTime? @db.Date
+  proximoKm       Decimal? @db.Decimal(14, 2)
+  proximaData     DateTime? @db.Date
+  ativo            Boolean @default(true)
+  observacoes      String  @default("") @db.Text
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  @@index([veiculoId])
+  @@index([ativo])
+  @@map("planos_manutencao")
+}
+
+model OrdemServico {
+  id              String   @id @default(cuid())
+  numero          String   @unique
+  numeroFornecedor String  @default("")
+  veiculoId       String
+  tipo            String   @default("PREVENTIVA")
+  status          String   @default("ABERTA")
+  descricao       String   @db.Text
+  servicoRealizado String  @default("") @db.Text
+  responsavel     String   @default("")
+  fornecedorId    String?
+  fornecedor      String   @default("")
+  kmAbertura      Decimal? @db.Decimal(14, 2)
+  kmConclusao     Decimal? @db.Decimal(14, 2)
+  dataAbertura    DateTime @db.Date
+  dataConclusao   DateTime? @db.Date
+  valorPecas      Decimal  @default(0) @db.Decimal(14, 2)
+  valorMaoObra    Decimal  @default(0) @db.Decimal(14, 2)
+  valorOutros     Decimal  @default(0) @db.Decimal(14, 2)
+  desconto        Decimal  @default(0) @db.Decimal(14, 2)
+  observacoes     String   @default("") @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  fornecedorCadastro Fornecedor? @relation(fields: [fornecedorId], references: [id], onDelete: SetNull)
+  itens           OrdemServicoItem[]
+  notasFiscais    OrdemServicoNotaFiscal[]
+  anexos          OrdemServicoAnexo[]
+  @@index([veiculoId])
+  @@index([fornecedorId])
+  @@index([status])
+  @@index([dataAbertura])
+  @@map("ordens_servico")
+}
+
+model OrdemServicoItem {
+  id             String   @id @default(cuid())
+  ordemServicoId String
+  produtoId      String?
+  tipo           String   @default("SERVICO")
+  categoria      String?
+  descricao      String   @default("")
+  quantidade     Decimal  @db.Decimal(14,3)
+  valorUnitario  Decimal  @default(0) @db.Decimal(14,2)
+  valorTotal     Decimal  @default(0) @db.Decimal(14,2)
+  createdAt      DateTime @default(now())
+  ordemServico   OrdemServico @relation(fields: [ordemServicoId], references: [id], onDelete: Cascade)
+  produto        EstoqueProduto? @relation(fields: [produtoId], references: [id], onDelete: SetNull)
+  @@index([ordemServicoId])
+  @@index([produtoId])
+  @@index([categoria])
+  @@map("ordem_servico_itens")
+}
+
+model OrdemServicoNotaFiscal {
+  id             String   @id @default(cuid())
+  ordemServicoId String
+  numero         String   @default("")
+  serie          String   @default("")
+  chaveAcesso    String   @default("")
+  dataEmissao    DateTime? @db.Date
+  valor          Decimal  @default(0) @db.Decimal(14, 2)
+  arquivoNome    String   @default("")
+  arquivoMime    String   @default("")
+  arquivoUrl     String   @default("") @db.Text
+  createdAt      DateTime @default(now())
+  ordemServico   OrdemServico @relation(fields: [ordemServicoId], references: [id], onDelete: Cascade)
+
+  @@index([ordemServicoId])
+  @@index([numero])
+  @@index([chaveAcesso])
+  @@map("ordem_servico_notas_fiscais")
+}
+
+model OrdemServicoAnexo {
+  id             String   @id @default(cuid())
+  ordemServicoId String
+  tipo           String   @default("OUTRO")
+  descricao      String   @default("")
+  arquivoNome    String
+  arquivoMime    String   @default("")
+  arquivoUrl     String   @db.Text
+  createdAt      DateTime @default(now())
+  ordemServico   OrdemServico @relation(fields: [ordemServicoId], references: [id], onDelete: Cascade)
+
+  @@index([ordemServicoId])
+  @@index([tipo])
+  @@map("ordem_servico_anexos")
+}
+
+model DocumentoFrota {
+  id          String   @id @default(cuid())
+  veiculoId   String
+  tipo        String
+  numero      String   @default("")
+  validade    DateTime? @db.Date
+  observacoes String   @default("") @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([veiculoId])
+  @@index([validade])
+  @@map("documentos_frota")
+}
+
+model BiNfe {
+  id              String      @id @default(cuid())
+  chave           String      @unique
+  numero          String      @default("")
+  serie           String      @default("")
+  dataEmissao     DateTime?   @db.Date
+  emitenteCnpj    String      @default("")
+  emitenteNome    String      @default("")
+  destinatarioCnpj String     @default("")
+  destinatarioNome String     @default("")
+  valorProdutos   Decimal     @default(0) @db.Decimal(14, 2)
+  valorNota       Decimal     @default(0) @db.Decimal(14, 2)
+  arquivoNome     String      @default("")
+  manifestoId     String?
+  naturezaOperacao String     @default("")
+  municipio       String      @default("")
+  uf              String      @default("")
+  placaVeiculo    String      @default("")
+  dadosEsqueleto  Json?
+  manifesto       Manifesto?  @relation(fields: [manifestoId], references: [id], onDelete: SetNull)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  itens           BiNfeItem[]
+
+  @@index([numero, serie])
+  @@index([dataEmissao])
+  @@index([manifestoId])
+  @@map("bi_nfes")
+}
+
+model BiNfeItem {
+  id            String   @id @default(cuid())
+  nfeId         String
+  codigo        String   @default("")
+  descricao     String   @default("")
+  ncm           String   @default("")
+  cfop          String   @default("")
+  cst           String   @default("")
+  unidade       String   @default("")
+  quantidade    Decimal  @default(0) @db.Decimal(14, 3)
+  valorUnitario Decimal  @default(0) @db.Decimal(14, 4)
+  valorTotal    Decimal  @default(0) @db.Decimal(14, 2)
+  nfe           BiNfe    @relation(fields: [nfeId], references: [id], onDelete: Cascade)
+
+  @@index([nfeId])
+  @@index([codigo])
+  @@map("bi_nfe_itens")
+}
+
+
+model ComercialProposta {
+  id             String   @id @default(cuid())
+  codigo         String   @unique
+  clienteId      String
+  origem         String   @default("")
+  destino        String   @default("")
+  distanciaKm    Decimal  @default(0) @db.Decimal(14, 2)
+  valorFrete     Decimal  @default(0) @db.Decimal(14, 2)
+  custoEstimado  Decimal  @default(0) @db.Decimal(14, 2)
+  margemPrevista Decimal  @default(0) @db.Decimal(8, 2)
+  status         String   @default("RASCUNHO")
+  validade       DateTime? @db.Date
+  observacoes    String   @default("") @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([clienteId])
+  @@index([status])
+  @@index([validade])
+  @@map("comercial_propostas")
+}
+
+model ComercialTabelaFrete {
+  id           String   @id @default(cuid())
+  clienteId    String?
+  origem       String   @default("")
+  destino      String   @default("")
+  valorFrete   Decimal  @default(0) @db.Decimal(14, 2)
+  valorKm      Decimal  @default(0) @db.Decimal(14, 4)
+  vigenciaInicio DateTime @db.Date
+  vigenciaFim  DateTime? @db.Date
+  observacoes  String   @default("") @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([clienteId])
+  @@index([origem, destino])
+  @@index([vigenciaInicio])
+  @@map("comercial_tabelas_frete")
+}
+
+model ComercialContrato {
+  id           String   @id @default(cuid())
+  numero       String   @unique
+  clienteId    String
+  inicio       DateTime @db.Date
+  fim          DateTime? @db.Date
+  status       String   @default("ATIVO")
+  indiceReajuste String @default("")
+  observacoes  String   @default("") @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([clienteId])
+  @@index([status])
+  @@map("comercial_contratos")
+}
+
+model MotoristaEvento {
+  id          String   @id @default(cuid())
+  motoristaId String
+  viagemId    String?
+  tipo        String
+  descricao   String   @default("") @db.Text
+  valor       Decimal  @default(0) @db.Decimal(14, 2)
+  arquivoNome String?
+  arquivoUrl  String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  @@index([motoristaId])
+  @@index([viagemId])
+  @@index([tipo])
+  @@index([createdAt])
+  @@map("motorista_eventos")
+}
+
+model ConfiguracaoSistema {
+  id        String   @id @default(cuid())
+  chave     String   @unique
+  valor     Json
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@map("configuracoes_sistema")
+}
+
+
+model ViagemDespesaExtrato {
+  id          String   @id @default(cuid())
+  viagemId    String
+  tipo        String
+  data        DateTime @db.Date
+  hora        String   @default("")
+  valor       Decimal  @db.Decimal(14, 2)
+  descricao   String   @default("") @db.Text
+  colaborador String   @default("")
+  origem      String   @default("TRUCKPAG")
+  fingerprint String   @unique
+  createdAt   DateTime @default(now())
+  viagem      Viagem   @relation(fields: [viagemId], references: [id], onDelete: Cascade)
+
+  @@index([viagemId])
+  @@index([tipo])
+  @@index([data])
+  @@map("viagem_despesas_extrato")
+}
+
+model SefazSyncState {
+  id          String   @id @default(cuid())
+  empresaId   String   @unique
+  ultNsu      String   @default("000000000000000")
+  maxNsu      String   @default("000000000000000")
+  lastCStat   String   @default("")
+  lastMessage String   @default("") @db.Text
+  lastQueryAt DateTime?
+  forceRequestedAt DateTime?
+  agentLastSeenAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([empresaId])
+  @@map("sefaz_sync_state")
+}
+
+model SefazDocumento {
+  id                  String    @id @default(cuid())
+  empresaId           String
+  chave               String    @unique
+  nsu                  String    @default("")
+  schema               String    @default("")
+  tipo                 String    @default("NFE")
+  classificacao       String    @default("OUTRO")
+  status               String    @default("NOVO")
+  numero               String    @default("")
+  serie                String    @default("")
+  dataEmissao          DateTime? @db.Date
+  emitenteCnpj         String    @default("")
+  emitenteNome         String    @default("")
+  valorTotal           Decimal   @default(0) @db.Decimal(14, 2)
+  placa                String    @default("")
+  hodometro            Decimal?  @db.Decimal(14, 1)
+  xmlUrl               String?   @db.Text
+  dados                 Json?
+  erro                  String    @default("") @db.Text
+  abastecimentoId      String?
+  importedAt            DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([empresaId, nsu])
+  @@index([empresaId])
+  @@index([status])
+  @@index([classificacao])
+  @@index([dataEmissao])
+  @@map("sefaz_documentos")
+}

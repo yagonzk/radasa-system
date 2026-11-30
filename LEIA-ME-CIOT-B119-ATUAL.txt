@@ -1,0 +1,16 @@
+RADASA CIOT B119 - CORRECAO BASEADA NOS FONTES DE 21/10/2026
+
+Extrair o ZIP na raiz de Radasa-System-Cloudflare-v1.4.
+Executar: node .\INSTALAR-RADASA-CIOT-B119-ATUAL.mjs
+Depois: pnpm run check
+Somente se validado e desejado: pnpm run deploy:cloudflare
+
+Corrige preenchimento automatico indevido de contratantes a partir do CT-e,
+rascunhos antigos com contratante principal repetido e montagem final do payload.
+NUNCA reenvie operacao PROCESSANDO/AUTORIZADO sem consultar a ANTT.
+Nao modifica XML/DB/ANTT e nao executa deploy.
+
+O instalador confirma SHA-256 dos dois arquivos originais e do teste existente
+antes de escrever. Se estiverem diferentes da versao recebida, interrompe.
+Atualiza dois arquivos de codigo, um teste e adiciona um helper e um teste.
+O backup fica em _backups-radasa/.

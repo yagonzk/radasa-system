@@ -1,6 +1,6 @@
 import type { AuthUser, ModuleLicenseSummary } from "@/contexts/AuthContext";
 
-export type RadasaModule = "TRANSPORTES" | "AGRO";
+export type RadasaModule = "TRANSPORTES" | "AGRO" | "PISCINAS";
 
 export function getModuleLicense(user: AuthUser | null | undefined, module: RadasaModule) {
   return user?.licenses?.find((license) => license.module === module) ?? null;

@@ -1,0 +1,30 @@
+RADASA ORIGINAL - CORRECAO CIOT / CONTRATANTES DO XML
+
+Objetivo
+- Os contratantes PRINCIPAL e ADICIONAIS deixam de ser preenchidos pelo XML do CT-e.
+- A importacao preserva os CPF/CNPJ e o tipo de operacao que o usuario definiu manualmente.
+- Ao remover um CT-e, os contratantes manuais nao sao alterados.
+- O envio a ANTT usa somente o contratante principal salvo no CIOT; nao busca o tomador no XML se estiver vazio.
+- A regra B119 (principal nao pode constar novamente entre adicionais) continua sendo validada.
+- O XML continua preenchendo documentos, carga, rota, valores e outros campos fiscais existentes.
+
+Instalacao (PowerShell, na pasta raiz do projeto original)
+1) Extrair o ZIP na raiz do projeto.
+2) node .\INSTALAR-RADASA-CIOT-CONTRATANTES-MANUAIS.mjs
+3) pnpm run check
+4) Opcional, quando estiver pronto: pnpm run deploy:cloudflare
+
+Arquivos modificados:
+- client/src/pages/CiotGerar.tsx
+- server/services/antt-ciot.service.ts
+- tests/ciot-fracionada-b119.test.mjs (se existir, ajusta a expectativa antiga de autopreenchimento)
+
+O instalador usa substituicoes localizadas, cria backup em _backups-radasa/,
+executa testes e reverte os arquivos se algo falhar. Se o codigo original
+na sua maquina tiver estrutura diferente do codigo disponivel para teste,
+a instalacao vai interromper sem sobrescrever arquivos incompatíveis.
+
+Nao edita o banco, nao acessa a ANTT e nao faz deploy automaticamente.
+CIOTs antigos em rascunho podem manter contratantes antes preenchidos pelo XML:
+revise-os antes de reenviar. Contratantes validos precisam ser informados
+manualmente no formulario. Nao deixe obrigatorios em branco.

@@ -1,0 +1,30 @@
+RADASA — Comissão Outros R$ 300 a partir de 01/10/2026 — reconciliação de acertos já gravados
+
+PROBLEMA: a tarifa no formulário é R$ 300, mas a visualização rápida e a coluna Custos mostram R$ 275 porque essa comissão continua gravada na viagem.
+
+O QUE FAZ:
+1. Examina SOMENTE viagens de 01/10/2026 a 31/10/2026 que ainda têm valorComissao = R$ 275.
+2. Seleciona SOMENTE destinos Outros, excluindo Colniza e Pará; situações ambíguas são ignoradas.
+3. PRESERVA qualquer viagem que pertença ao período de um holerite/fechamento já registrado para o motorista.
+4. Revalida cada viagem e cada fechamento em transação isolada, antes de trocar APENAS valorComissao de 275 para 300.
+5. Incrementa editVersion para evitar sobrescrita silenciosa por outra edição.
+6. Não muda outros campos da viagem, comissões personalizadas, despesas, fechamentos, holerites, banco schema ou migrations.
+
+ATENÇÃO: o script atua nos dados do banco apontado pelo DATABASE_URL do .env da pasta onde for executado.
+Antes de aplicar, CONFIRA o alvo mostrado em BANCO_ALVO e o relatório de prévia.
+Não execute enquanto outras pessoas estiverem alterando acertos ou emitindo holerites.
+
+Na raiz do projeto (PowerShell):
+
+node --test .\tests\reconciliar-comissoes-outubro.test.mjs
+node .\scripts\reconciliar-comissoes-outubro-2026.mjs --previa
+
+Depois de revisar o relatório de prévia, se estiver correto:
+node .\scripts\reconciliar-comissoes-outubro-2026.mjs --aplicar --confirmar=APLICAR_OUTUBRO_2026
+
+Os relatórios e o backup dos valores ANTES da atualização são salvos em:
+_backups-radasa\reconciliacao-comissoes-outubro-2026\
+
+Este é um ajuste de DADOS já gravados; NÃO necessita deploy na Cloudflare.
+Se as viagens estiverem incluídas em holerites, serão ignoradas e precisarão de conciliação financeira separada.
+Não compartilhe os relatórios publicamente, pois contêm identificadores operacionais.

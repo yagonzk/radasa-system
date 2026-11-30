@@ -126,6 +126,7 @@ model User {
   agroOperacoes AgroOperacao[]
   agroTransferencias AgroTransferencia[]
   agroInventarios AgroInventario[]
+  piscinaProdutos PiscinaProduto[]
 
   @@map("users")
 }
@@ -1878,4 +1879,67 @@ model SefazDocumento {
   @@index([classificacao])
   @@index([dataEmissao])
   @@map("sefaz_documentos")
+}
+
+// Ambiente Piscinas independente dos estoques de Transporte e Agro.
+model PiscinaProduto {
+  id           String               @id @default(cuid())
+  codigo       String               @unique
+  ownerId      String
+  owner        User                 @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  creationKey  String?              @unique
+  nome         String
+  categoria    String               @default("Produtos químicos")
+  unidade      String               @default("UN")
+  precoVenda   Decimal              @default(0) @db.Decimal(14, 2)
+  custo        Decimal              @default(0) @db.Decimal(14, 2)
+  estoqueMinimo Decimal              @default(0) @db.Decimal(14, 3)
+  saldo        Decimal              @default(0) @db.Decimal(14, 3)
+  ativo        Boolean              @default(true)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  movimentacoes PiscinaMovimentacao[]
+  @@index([nome])
+  @@index([ownerId, nome])
+  @@map("piscina_produtos")
+}
+
+model PiscinaMovimentacao {
+  id             String         @id @default(cuid())
+  produtoId      String
+  operationKey   String         @unique
+  requestHash    String         @default("")
+  tipo           String
+  quantidade     Decimal        @db.Decimal(14, 3)
+  valorUnitario  Decimal        @db.Decimal(14, 2)
+  valorTotal     Decimal        @db.Decimal(14, 2)
+  saldoAnterior  Decimal        @db.Decimal(14, 3)
+  saldoPosterior Decimal        @db.Decimal(14, 3)
+  cliente        String         @default("")
+  documento      String         @default("")
+  observacao     String         @default("")
+  anexoNome      String?
+  anexoMime      String?
+  anexoConteudo  String?
+  data           DateTime       @default(now())
+  createdAt      DateTime       @default(now())
+  produto        PiscinaProduto @relation(fields: [produtoId], references: [id], onDelete: Restrict)
+  anexo          PiscinaAnexo?
+  @@index([produtoId, data])
+  @@index([tipo, data])
+  @@map("piscina_movimentacoes")
+}
+
+// Anexo privado, separado dos dados de inventário e nunca serializado nas listagens.
+model PiscinaAnexo {
+  id             String              @id @default(cuid())
+  movimentacaoId String              @unique
+  nome           String
+  mime           String
+  conteudo       Bytes               @db.ByteA
+  sha256         String
+  createdAt      DateTime            @default(now())
+  movimentacao   PiscinaMovimentacao @relation(fields: [movimentacaoId], references: [id], onDelete: Restrict)
+
+  @@map("piscina_anexos")
 }

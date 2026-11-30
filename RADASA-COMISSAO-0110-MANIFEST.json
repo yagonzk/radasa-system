@@ -1,0 +1,76 @@
+{
+  "name": "RADASA-COMISSAO-FONTES-0110-2026",
+  "version": "1.1",
+  "files": [
+    {
+      "path": "server/utils/comissao.ts",
+      "oldSha256": "2441ffc19b2a20963da88917d99f7b52ce0c7abd711472b35728b2e30d52c6ea",
+      "newSha256": "f324e0e21046e27be1841d20674b9d42c91687941d0e58702d9eaf1dca658d53"
+    },
+    {
+      "path": "server/services/viagens.service.ts",
+      "oldSha256": "6a0757d57c976e42f27a44a90f2922930f9c6aa549eb9c960658b79f2e1ecfc9",
+      "newSha256": "f720236d824b193e18abe9b2434d381147e5983363163da29fad118f40047816"
+    },
+    {
+      "path": "server/services/fechamentos.service.ts",
+      "oldSha256": "dbbc193b6dff60d266cfab97025ab53cb7501b9d8a3b75054a24225f2d8d4de0",
+      "newSha256": "11bc2704e598ac2387413bd43b86ba208c7078200bbdc77353e275ba5ae99e46"
+    },
+    {
+      "path": "server/services/financeiro.service.ts",
+      "oldSha256": "21dca6e007b9b58df94ff78f4e0b07346afb6e84ece2e193759d23701799db25",
+      "newSha256": "eaa371dd663eeac223d2ec595e934241176b0bf64acd623dfb05fcb72dbaa978"
+    },
+    {
+      "path": "server/services/dre-operacional.service.ts",
+      "oldSha256": "8d300dc859dda8af0bd5f70abd5ff03a2c985c52ff44fd0cb885b46d732008de",
+      "newSha256": "919b989cc2d020e990e34360099f16b4c8950c25c5a12090970e7e0fca315f6e"
+    },
+    {
+      "path": "server/services/locais.service.ts",
+      "oldSha256": "f51d12284a1e5e90a0aa44b9609649687d7647ca207e78c09069fddc00832e8b",
+      "newSha256": "164e9a6b9537e322c478e2e031d5ca8c7a989830d8f59214a5e4d656bbe2cc8d"
+    },
+    {
+      "path": "client/src/lib/store.ts",
+      "oldSha256": "550e8d4392451565792ee56674c6d92ec344ec3d151eefc000149f19e58273ed",
+      "newSha256": "827bf62cd13b646d953cf7906bfdfca26026085c7008b9b0d9f9c3d0c4d97c48"
+    },
+    {
+      "path": "client/src/lib/comissao.ts",
+      "oldSha256": null,
+      "newSha256": "a3d6733613e81c1eb1f0fa13d44b5050c649b7b1f1fc397d54c82d3ba63b19cf"
+    },
+    {
+      "path": "client/src/lib/exportUtils.ts",
+      "oldSha256": "10e38b55afe2fcf520225738327ec227c6a4279091383b768e8fba1aeb01b7a4",
+      "newSha256": "8087c99d27c9dab1a0f7bbe32eea77165736374784a9d17fbd0c3c8427c3831f"
+    },
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "oldSha256": "20d109b15c8da3d67bf274eabef2325900ee29515d4a7f8af635ce0dc749acef",
+      "newSha256": "13f2488c32b56933238b40575980e230bbfd7d2e198f56ebc099a057ab207590"
+    },
+    {
+      "path": "client/src/components/cadastros/LocaisTab.tsx",
+      "oldSha256": "90908ee85ea5b3c2f08a9860bafa06182a4362b2c80970703bb7110073273d24",
+      "newSha256": "72350450af7b50c86783a2b494084f5bfb4d7c486b9aa30b7456bfb1e48ac227"
+    },
+    {
+      "path": "client/src/components/fechamentos/FechamentoForm.tsx",
+      "oldSha256": "a0985b50387feb29af9013449607ba2b514e03caba6d1bcd93d813e33c75ce16",
+      "newSha256": "a070a06132cf5d2d8cce6661a98a290a10b42ba5961d35c2a4324f22df39276a"
+    },
+    {
+      "path": "client/src/components/fechamentos/DetalheFechamento.tsx",
+      "oldSha256": "5343f84c7e38fad5d15c3a44711141949ffae660c712e97776aa643ae378dec8",
+      "newSha256": "30fc311bf8ac3346cc2ef5f9d3e3d932b14a6fc6b68402ae14586b8de0090f14"
+    },
+    {
+      "path": "tests/comissao-vigencia-0110-fontes-atuais.test.mjs",
+      "oldSha256": null,
+      "newSha256": "b09a8f5ca8ed0588d5cbb66a6291a23e10396f0f8f4945e3041203aa6ec910d4"
+    }
+  ]
+}

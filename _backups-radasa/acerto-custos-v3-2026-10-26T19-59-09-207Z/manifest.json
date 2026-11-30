@@ -1,0 +1,10 @@
+[
+  {
+    "path": "client/src/pages/Viagens.tsx",
+    "existed": true
+  },
+  {
+    "path": "tests/comissao-custos-pos-salvamento.test.mjs",
+    "existed": false
+  }
+]

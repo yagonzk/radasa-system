@@ -1,0 +1,32 @@
+RADASA - Resiliencia NF-e/Romaneios V2
+
+ERRO V1:
+O instalador V1 exigia exatamente um bloco de server/app.ts e abortou.
+A V2 detecta o gate existente sem exigir valores fixos de maxActive/maxQueue.
+NENHUM arquivo do sistema deve ter sido alterado pela tentativa da V1.
+
+ALTERACOES:
+- Limite de pedidos simultaneos por isolate e fila finita na API.
+- Uma importacao de NF-e por vez por isolate, com espera curta e HTTP 503/Retry-After.
+- Importacao pela tela em lotes sequenciais de ate 5 NF-e, evitando clique duplo.
+- Acesso de login/me fora das filas gerais, preservando o limitador especifico de login.
+- Sem reenvio automatico de lotes com confirmacao incerta.
+
+INSTALACAO EM POWERSHELL (na raiz do projeto):
+  Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\RADASA-RESILIENCIA-NFE-ROMANEIOS-V2.zip" -DestinationPath . -Force
+  node .\INSTALAR-RADASA-RESILIENCIA-NFE-V2.mjs
+  if ($LASTEXITCODE -ne 0) { throw 'INSTALACAO_FALHOU_NAO_PUBLICAR' }
+
+PUBLICAR APENAS APOS:
+  RADASA_NFE_RESILIENCIA_V2=INSTALADA_VERIFICADA
+  pnpm run deploy:cloudflare
+
+O instalador faz backup e executa tests e pnpm run check. Restaura arquivos se a verificacao falhar. Se encontrar versao divergente, nao modifica arquivo algum.
+
+OBSERVACOES IMPORTANTES:
+- Nao importa dados nem altera schema/banco, mas modifica arquivo de servidor e pagina Romaneios.
+- Limites por isolate nao garantem disponibilidade em varios isolates do Worker.
+- Pooling Hyperdrive/Neon e diagnostico de logs ainda sao necessarios para localizar a causa real da queda.
+- Em falha de rede, conferir notas ja vinculadas antes de repetir operacao, para nao duplicar.
+- Uma queda em producao pode ter causas diferentes (limite de conexoes, erro, timeout, 429, 503).
+- Nao desligue o limitador exclusivo de login.

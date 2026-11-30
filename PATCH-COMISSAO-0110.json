@@ -1,0 +1,277 @@
+{
+  "vigencia": "2026-10-01",
+  "base": [
+    {
+      "path": "server/utils/comissao.ts",
+      "find": "export function valorComissaoPorDestino(input: {\n  cidade: unknown;\n  uf?: unknown;\n  valorLegado?: unknown;\n}) {",
+      "replace": "// A partir de 01/10/2026 apenas a faixa \"Outros\" muda de R$ 275 para R$ 300.\n// A vigência usa a data da viagem/serviço (não a data em que um relatório é aberto).\nexport const VIGENCIA_COMISSAO_OUTROS = \"2026-10-01\";\n\nexport function dataComissaoAnteriorAoReajuste(value: unknown): boolean {\n  if (value instanceof Date) {\n    if (Number.isNaN(value.getTime())) return false;\n    return value.toISOString().slice(0, 10) < VIGENCIA_COMISSAO_OUTROS;\n  }\n  const s = String(value ?? \"\").trim();\n  const iso = /^(\\d{4}-\\d{2}-\\d{2})/.exec(s);\n  if (iso) return iso[1] < VIGENCIA_COMISSAO_OUTROS;\n  const br = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(s);\n  return !!br && `${br[3]}-${br[2]}-${br[1]}` < VIGENCIA_COMISSAO_OUTROS;\n}\n\nexport function valorComissaoPorDestino(input: {\n  cidade: unknown;\n  uf?: unknown;\n  valorLegado?: unknown;\n  dataReferencia?: unknown;\n}) {"
+    },
+    {
+      "path": "server/utils/comissao.ts",
+      "find": "  // 3) Demais destinos: R$ 275,00",
+      "replace": "  // 3) Demais destinos: R$ 275,00 antes de 01/10/2026; R$ 300,00 a partir desta data."
+    },
+    {
+      "path": "server/utils/comissao.ts",
+      "find": "  return 275;\n}",
+      "replace": "  return dataComissaoAnteriorAoReajuste(input.dataReferencia) ? 275 : 300;\n}"
+    },
+    {
+      "path": "server/services/viagens.service.ts",
+      "find": "import { valorComissaoPorDestino } from \"../utils/comissao.js\";",
+      "replace": "import { valorComissaoPorDestino } from \"../utils/comissao.js\";"
+    },
+    {
+      "path": "server/services/viagens.service.ts",
+      "find": "  const valorComissao = local\n    ? valorComissaoPorDestino({ cidade: local.cidade, uf: local.uf, valorLegado: number(local.valorComissao) })\n    : 0;",
+      "replace": "  const dataReferencia = input.dataManifesto ?? atual?.dataManifesto;\n  // Nunca reprecificar uma viagem antiga ao editá-la: a comissão já gravada\n  // permanece como foi calculada na época, inclusive valores manuais.\n  const preservarHistorico = !!atual;\n  const valorComissao = preservarHistorico\n    ? number(atual.valorComissao)\n    : local\n      ? valorComissaoPorDestino({ cidade: local.cidade, uf: local.uf, valorLegado: number(local.valorComissao), dataReferencia })\n      : 0;"
+    },
+    {
+      "path": "server/services/viagens.service.ts",
+      "find": "          valorLegado: number(localComissao.valorComissao),\n        });",
+      "replace": "          valorLegado: number(localComissao.valorComissao),\n          dataReferencia: viagem.dataManifesto,\n        });"
+    },
+    {
+      "path": "server/services/fechamentos.service.ts",
+      "find": "async function calcularValorComissoes(viagens: Array<{ localId: string; quantidade: number }>) {",
+      "replace": "async function calcularValorComissoes(viagens: Array<{ localId: string; quantidade: number; dataViagem?: string }>, dataFim?: string) {"
+    },
+    {
+      "path": "server/services/fechamentos.service.ts",
+      "find": "  const valoresPorLocal = new Map(\n    locais.map((local) => [\n      local.id,\n      valorComissaoPorDestino({\n        cidade: local.cidade,\n        uf: local.uf,\n        valorLegado: number(local.valorComissao),\n      }),\n    ]),\n  );\n\n  return viagens.reduce((total, viagem) => {\n    const valorComissao = valoresPorLocal.get(viagem.localId) ?? 0;\n    return total + valorComissao * viagem.quantidade;\n  }, 0);",
+      "replace": "  const locaisPorId = new Map(locais.map((local) => [local.id, local]));\n  return viagens.reduce((total, viagem) => {\n    const local = locaisPorId.get(viagem.localId);\n    if (!local) return total;\n    const valorComissao = valorComissaoPorDestino({\n      cidade: local.cidade,\n      uf: local.uf,\n      valorLegado: number(local.valorComissao),\n      dataReferencia: viagem.dataViagem ?? dataFim,\n    });\n    return total + valorComissao * viagem.quantidade;\n  }, 0);"
+    },
+    {
+      "path": "server/services/fechamentos.service.ts",
+      "find": "const valorComissoes = await calcularValorComissoes(input.viagens);",
+      "replace": "const valorComissoes = await calcularValorComissoes(input.viagens, input.dataFim);",
+      "count": 2
+    },
+    {
+      "path": "server/services/financeiro.service.ts",
+      "find": "const comissaoDaViagem=(viagem:any,locais:any[])=>{\n const local=locais.find((item:any)=>normalizeCidade(item.cidade)===normalizeCidade(viagem.cidadeEntrega));\n if(local)return valorComissaoPorDestino({cidade:local.cidade,uf:local.uf,valorLegado:number(local.valorComissao)});\n return number(viagem.valorComissao);\n};",
+      "replace": "const comissaoDaViagem=(viagem:any,locais:any[])=>{\n // A comissão persistida é a fonte de verdade: relatórios históricos não\n // devem substituir R$ 275 por R$ 300 só porque a tabela atual mudou.\n const valorPersistido=number(viagem.valorComissao);\n if(valorPersistido!==0)return valorPersistido;\n const local=locais.find((item:any)=>normalizeCidade(item.cidade)===normalizeCidade(viagem.cidadeEntrega));\n if(local)return valorComissaoPorDestino({cidade:local.cidade,uf:local.uf,valorLegado:number(local.valorComissao),dataReferencia:viagem.dataManifesto});\n return 0;\n};"
+    },
+    {
+      "path": "server/services/dre-operacional.service.ts",
+      "find": "      const loc=locais.find(l=>norm(l.cidade)===norm(v.cidadeEntrega)); const commission=loc?valorComissaoPorDestino({cidade:loc.cidade,uf:loc.uf,valorLegado:number(loc.valorComissao)}):number(v.valorComissao);",
+      "replace": "      const loc=locais.find(l=>norm(l.cidade)===norm(v.cidadeEntrega));\n      const persistida=number(v.valorComissao);\n      const commission=persistida!==0?persistida:(loc?valorComissaoPorDestino({cidade:loc.cidade,uf:loc.uf,valorLegado:number(loc.valorComissao),dataReferencia:v.dataManifesto}):0);"
+    },
+    {
+      "path": "client/src/lib/comissao.ts",
+      "create": "// Tarifa vigente somente nas novas viagens de \"Outros\". Não reprecificar histórico.\nexport const VIGENCIA_COMISSAO_OUTROS = \"2026-10-01\";\n\nfunction normalizeText(value: unknown): string {\n  return String(value ?? \"\").normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\")\n    .toUpperCase().replace(/\\s+/g, \" \").trim();\n}\n\nexport function valorComissaoDoLocalNaData(\n  local: { cidade: string; uf?: string | null; valorComissao?: number | null } | null | undefined,\n  dataReferencia?: string | Date | null,\n): number {\n  if (!local) return 0;\n  const cidade = normalizeText(local.cidade).replace(/\\s*[/,\\-]\\s*[A-Z]{2}\\s*$/, \"\");\n  const uf = normalizeText(local.uf);\n  if (cidade === \"COLNIZA\") return 350;\n  if (uf === \"PA\") return 300;\n  // Compatibilidade com cadastros anteriores sem UF, com valor histórico de 300.\n  if (!uf && Math.abs(Number(local.valorComissao ?? 0) - 300) < 0.005) return 300;\n  let data = dataReferencia instanceof Date ? dataReferencia.toISOString().slice(0, 10) : String(dataReferencia ?? \"\");\n  const br = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(data);\n  if (br) data = `${br[3]}-${br[2]}-${br[1]}`;\n  const dia = /^(\\d{4}-\\d{2}-\\d{2})/.exec(data)?.[1];\n  return dia && dia < VIGENCIA_COMISSAO_OUTROS ? 275 : 300;\n}\n"
+    },
+    {
+      "path": "client/src/components/cadastros/LocaisTab.tsx",
+      "find": "  return 275;\n}",
+      "replace": "  return 300;\n}"
+    },
+    {
+      "path": "client/src/components/cadastros/LocaisTab.tsx",
+      "find": "uf: item.uf || (Math.abs(item.valorComissao - 300) < 0.005 ? \"PA\" : \"\"),",
+      "replace": "uf: item.uf || \"\", // R$ 300 também é \"Outros\"; não presumir PA pelo valor."
+    },
+    {
+      "path": "client/src/components/cadastros/LocaisTab.tsx",
+      "find": "Colniza: R$ 350,00 · Pará: R$ 300,00 · Demais cidades: R$ 275,00.",
+      "replace": "Colniza: R$ 350,00 · Pará: R$ 300,00 · Demais cidades: R$ 300,00 (desde 01/10/2026)."
+    },
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "find": "function viagemTotalCusto(viagem: Viagem, locais: Array<{ cidade: string; valorComissao?: number | null }> = []) {",
+      "replace": "function viagemTotalCusto(viagem: Viagem, locais: Array<{ cidade: string; uf?: string | null; valorComissao?: number | null }> = []) {"
+    },
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "find": "function viagemCustoPorKm(viagem: Viagem, locais: Array<{ cidade: string; valorComissao?: number | null }> = []) {",
+      "replace": "function viagemCustoPorKm(viagem: Viagem, locais: Array<{ cidade: string; uf?: string | null; valorComissao?: number | null }> = []) {"
+    },
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "find": "function viagemLucroBruto(viagem: Viagem, locais: Array<{ cidade: string; valorComissao?: number | null }> = []) {",
+      "replace": "function viagemLucroBruto(viagem: Viagem, locais: Array<{ cidade: string; uf?: string | null; valorComissao?: number | null }> = []) {"
+    },
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "find": "  const valorComissao = comissaoPersistida !== 0 ? comissaoPersistida : Number(localComissao?.valorComissao ?? 0);",
+      "replace": "  const valorComissao = comissaoPersistida !== 0 ? comissaoPersistida : valorComissaoDoLocalNaData(localComissao, viagem.dataManifesto);"
+    },
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "find": "  const valorComissaoAutomatica = Number(localComissao?.valorComissao ?? 0);",
+      "replace": "  const valorComissaoAutomatica = valorComissaoDoLocalNaData(localComissao, dataManifesto);"
+    },
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "find": "              : Number(localComissaoVisualizacao?.valorComissao ?? 0);",
+      "replace": "              : valorComissaoDoLocalNaData(localComissaoVisualizacao, viewingViagem.dataManifesto);"
+    },
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "find": "import Layout from \"@/components/Layout\";",
+      "replace": "import Layout from \"@/components/Layout\";\nimport { valorComissaoDoLocalNaData } from \"@/lib/comissao\";"
+    },
+    {
+      "path": "client/src/components/fechamentos/FechamentoForm.tsx",
+      "find": "import { expandirViagensFechamento } from \"@/lib/fechamentoViagem\";",
+      "replace": "import { expandirViagensFechamento } from \"@/lib/fechamentoViagem\";\nimport { valorComissaoDoLocalNaData } from \"@/lib/comissao\";"
+    },
+    {
+      "path": "client/src/components/fechamentos/FechamentoForm.tsx",
+      "find": "    return sum + (local ? local.valorComissao : 0);",
+      "replace": "    return sum + valorComissaoDoLocalNaData(local, v.dataViagem ?? dataFim);"
+    },
+    {
+      "path": "client/src/components/fechamentos/FechamentoForm.tsx",
+      "find": "const subtotal = local ? local.valorComissao : 0;",
+      "replace": "const subtotal = valorComissaoDoLocalNaData(local, viagem.dataViagem ?? dataFim);"
+    },
+    {
+      "path": "client/src/components/fechamentos/FechamentoForm.tsx",
+      "find": "{l.cidade} — {formatBRL(l.valorComissao)}",
+      "replace": "{l.cidade} — {formatBRL(valorComissaoDoLocalNaData(l, viagem.dataViagem ?? dataFim))}"
+    },
+    {
+      "path": "client/src/components/fechamentos/FechamentoForm.tsx",
+      "find": "Regra: Colniza R$ 350,00 · cidades do Pará R$ 300,00 · demais cidades R$ 275,00.",
+      "replace": "Regra: Colniza R$ 350,00 · Pará R$ 300,00 · demais cidades R$ 300,00 desde 01/10/2026; viagens anteriores preservadas."
+    },
+    {
+      "path": "client/src/components/fechamentos/DetalheFechamento.tsx",
+      "find": "import { expandirViagensFechamento, formatFechamentoViagemLabel } from \"@/lib/fechamentoViagem\";",
+      "replace": "import { expandirViagensFechamento, formatFechamentoViagemLabel } from \"@/lib/fechamentoViagem\";\nimport { valorComissaoDoLocalNaData } from \"@/lib/comissao\";"
+    },
+    {
+      "path": "client/src/components/fechamentos/DetalheFechamento.tsx",
+      "find": "const subtotal = local ? local.valorComissao : 0;",
+      "replace": "const subtotal = valorComissaoDoLocalNaData(local, viagem.dataViagem ?? fechamento.dataFim);"
+    },
+    {
+      "path": "client/src/components/fechamentos/DetalheFechamento.tsx",
+      "find": "Comissão: {formatBRL(local?.valorComissao || 0)}",
+      "replace": "Comissão: {formatBRL(subtotal)}"
+    },
+    {
+      "path": "client/src/lib/exportUtils.ts",
+      "find": "import { expandirViagensFechamento, formatFechamentoViagemLabel } from \"./fechamentoViagem\";",
+      "replace": "import { expandirViagensFechamento, formatFechamentoViagemLabel } from \"./fechamentoViagem\";\nimport { valorComissaoDoLocalNaData } from \"./comissao\";"
+    },
+    {
+      "path": "client/src/lib/exportUtils.ts",
+      "find": "local ? formatBRL(local.valorComissao) : \"—\"",
+      "replace": "local ? formatBRL(valorComissaoDoLocalNaData(local, v.dataViagem ?? f.dataFim)) : \"—\""
+    },
+    {
+      "path": "server/services/financeiro.service.ts",
+      "find": "select:{valorPedagio:true,valorDiaria:true,valorChapa:true,valorMulta:true,valorComissao:true,cidadeEntrega:true}",
+      "replace": "select:{dataManifesto:true,valorPedagio:true,valorDiaria:true,valorChapa:true,valorMulta:true,valorComissao:true,cidadeEntrega:true}"
+    },
+    {
+      "path": "server/services/financeiro.service.ts",
+      "find": "select:{id:true,placa:true,valorFrete:true,valorPedagio:true,valorDiaria:true,valorComissao:true,valorChapa:true,valorMulta:true,distanciaKm:true,cidadeEntrega:true}",
+      "replace": "select:{id:true,placa:true,dataManifesto:true,valorFrete:true,valorPedagio:true,valorDiaria:true,valorComissao:true,valorChapa:true,valorMulta:true,distanciaKm:true,cidadeEntrega:true}"
+    },
+    {
+      "path": "server/services/locais.service.ts",
+      "find": "  valorComissao: valorComissaoPorDestino({\n    cidade: item.cidade,\n    uf: item.uf,\n    valorLegado: number(item.valorComissao),\n  }),",
+      "replace": "  valorComissao: valorComissaoPorDestino({\n    cidade: item.cidade,\n    uf: item.uf,\n    valorLegado: number(item.valorComissao),\n  }),\n  // Valor anterior disponível apenas para exibir/emitir holerites históricos.\n  // Nenhum valor já gravado no banco é atualizado por essa mudança.\n  valorComissaoAnterior: valorComissaoPorDestino({\n    cidade: item.cidade,\n    uf: item.uf,\n    valorLegado: number(item.valorComissao),\n    dataReferencia: \"2026-09-30\",\n  }),"
+    },
+    {
+      "path": "client/src/lib/store.ts",
+      "find": "export interface Local { id: string; cidade: string; uf?: string | null; valorComissao: number; createdAt: string; }",
+      "replace": "export interface Local { id: string; cidade: string; uf?: string | null; valorComissao: number; valorComissaoAnterior?: number; createdAt: string; }"
+    },
+    {
+      "path": "client/src/lib/comissao.ts",
+      "find": "local: { cidade: string; uf?: string | null; valorComissao?: number | null } | null | undefined,",
+      "replace": "local: { cidade: string; uf?: string | null; valorComissao?: number | null; valorComissaoAnterior?: number | null } | null | undefined,"
+    },
+    {
+      "path": "client/src/lib/comissao.ts",
+      "find": "  // Compatibilidade com cadastros anteriores sem UF, com valor histórico de 300.\n  if (!uf && Math.abs(Number(local.valorComissao ?? 0) - 300) < 0.005) return 300;\n  let data =",
+      "replace": "  let data ="
+    },
+    {
+      "path": "client/src/lib/comissao.ts",
+      "find": "  return dia && dia < VIGENCIA_COMISSAO_OUTROS ? 275 : 300;",
+      "replace": "  if (dia && dia < VIGENCIA_COMISSAO_OUTROS) {\n    // API entrega o valor da época, inclusive para locais legados sem UF.\n    // Sem esse campo (versões antigas) não presumir Pará só pelo valor 300.\n    return local.valorComissaoAnterior == null ? 275 : Number(local.valorComissaoAnterior);\n  }\n  return 300;"
+    },
+    {
+      "path": "tests/test-comissao-outros-historico.mjs",
+      "create": "import assert from 'node:assert/strict';\nimport test from 'node:test';\nimport { valorComissaoPorDestino } from '../server/utils/comissao.ts';\nconst outros = { cidade:'Vilhena', uf:'RO', valorLegado:275 };\ntest('Outros ate 30/09/2026 custa 275',()=>{\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-09-30'}),275);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'30/09/2026'}),275);\n});\ntest('Outros desde 01/10/2026 custa 300',()=>{\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-10-01'}),300);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'01/10/2026'}),300);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-10-25'}),300);\n});\ntest('Colniza e Para nao mudam',()=>{\n assert.equal(valorComissaoPorDestino({cidade:'Colniza',uf:'MT',dataReferencia:'2026-09-30'}),350);\n assert.equal(valorComissaoPorDestino({cidade:'Santarem',uf:'PA',dataReferencia:'2026-09-30'}),300);\n assert.equal(valorComissaoPorDestino({cidade:'Santarem',uf:'PA',dataReferencia:'2026-10-01'}),300);\n});\ntest('Cadastro legado sem UF com valor 300 continua 300',()=>{\n assert.equal(valorComissaoPorDestino({cidade:'Santarem',uf:null,valorLegado:300,dataReferencia:'2026-09-30'}),300);\n});\nconst {valorComissaoDoLocalNaData}=await import('../client/src/lib/comissao.ts');\ntest('Interface reflete a vigencia sem retroagir setembro',()=>{\n const local={cidade:'Vilhena',uf:'RO',valorComissao:300,valorComissaoAnterior:275};\n assert.equal(valorComissaoDoLocalNaData(local,'2026-09-30'),275);\n assert.equal(valorComissaoDoLocalNaData(local,'2026-10-01'),300);\n assert.equal(valorComissaoDoLocalNaData(local,'2026-10-25'),300);\n});\ntest('Valor cadastrado previamente em registros nao pode ser sobrescrito em edicao',async()=>{\n const fs=await import('node:fs');\n const src=fs.readFileSync(new URL('../server/services/viagens.service.ts',import.meta.url),'utf8');\n assert.match(src,/const preservarHistorico = !!atual;/);\n assert.match(src,/preservarHistorico\\s*\\? number\\(atual\\.valorComissao\\)/);\n const locais=fs.readFileSync(new URL('../server/services/locais.service.ts',import.meta.url),'utf8');\n assert.match(locais,/dataReferencia: \"2026-09-30\"/);\n const financeiro=fs.readFileSync(new URL('../server/services/financeiro.service.ts',import.meta.url),'utf8');\n assert.match(financeiro,/valorPersistido!==0/);\n});\n"
+    },
+    {
+      "path": "tests/test-comissao-vigencia-0110.mjs",
+      "create": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport fs from 'node:fs';\nimport { valorComissaoPorDestino, VIGENCIA_COMISSAO_OUTROS } from '../server/utils/comissao.ts';\nimport { valorComissaoDoLocalNaData } from '../client/src/lib/comissao.ts';\nconst outros = { cidade: 'Vilhena', uf: 'RO', valorLegado: 275 };\ntest('vigencia de Outros inicia em 01/10/2026', () => {\n assert.equal(VIGENCIA_COMISSAO_OUTROS, '2026-10-01');\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-09-30'}), 275);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-10-01'}), 300);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'01/10/2026'}), 300);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-10-25'}), 300);\n});\ntest('interface e backend usam mesma vigencia', () => {\n const local = { cidade:'Vilhena', uf:'RO', valorComissao:300, valorComissaoAnterior:275 };\n assert.equal(valorComissaoDoLocalNaData(local,'2026-09-30'),275);\n assert.equal(valorComissaoDoLocalNaData(local,'2026-10-01'),300);\n});\ntest('comissoes gravadas em viagens existentes nao mudam em edicoes',()=>{\n const src=fs.readFileSync(new URL('../server/services/viagens.service.ts',import.meta.url),'utf8');\n assert.match(src,/const preservarHistorico = !!atual;/);\n assert.match(src,/preservarHistorico\\s*\\? number\\(atual\\.valorComissao\\)/);\n});\ntest('valor legado de Setembro entregue aos relatorios',()=>{\n const src=fs.readFileSync(new URL('../server/services/locais.service.ts',import.meta.url),'utf8');\n assert.match(src,/dataReferencia: \"2026-09-30\"/);\n});\ntest('holerites existentes preservam valores salvos ao salvar sem mudar viagens',()=>{\n const s=fs.readFileSync(new URL('../server/services/fechamentos.service.ts',import.meta.url),'utf8');\n assert.match(s,/preservarFechamentoGravado/);\n assert.match(s,/preservarFechamentoGravado\\s*\\? number\\(atual\\.valorComissoes\\)/);\n});\n"
+    },
+    {
+      "path": "server/services/fechamentos.service.ts",
+      "find": "  async update(id: string, input: any) {\n    const motorista = await ensureMotoristaDisponivel(input.motoristaId, id);\n    const valorComissoes = await calcularValorComissoes(input.viagens, input.dataFim);\n    const salarioFixo = number(motorista.salarioBase);",
+      "replace": "  async update(id: string, input: any) {\n    const motorista = await ensureMotoristaDisponivel(input.motoristaId, id);\n    // Ao editar um fechamento ja salvo sem alterar a composicao das viagens,\n    // os valores persistidos sao mantidos. A mudanca de tabela nao reprecifica holerites.\n    const atual = await prisma.fechamento.findUnique({ where: { id }, include });\n    if (!atual) throw new AppError(404, \"Holerite nao encontrado.\");\n    const antes = atual.viagens.map((v: any) => [v.localId, v.dataViagem ? dateOnly(v.dataViagem) : \"\", v.quantidade].join(\"|\")).sort();\n    const depois = input.viagens.map((v: any) => [v.localId, v.dataViagem || \"\", 1].join(\"|\")).sort();\n    const preservarFechamentoGravado = atual.motoristaId === input.motoristaId &&\n      dateOnly(atual.dataInicio) === input.dataInicio && dateOnly(atual.dataFim) === input.dataFim &&\n      antes.length === depois.length && antes.every((item: string, index: number) => item === depois[index]);\n    const valorComissoes = preservarFechamentoGravado ? number(atual.valorComissoes) : await calcularValorComissoes(input.viagens, input.dataFim);\n    const salarioFixo = preservarFechamentoGravado ? number(atual.salarioFixo) : number(motorista.salarioBase);"
+    }
+  ],
+  "update": [
+    {
+      "path": "server/utils/comissao.ts",
+      "find": "2026-10-26",
+      "replace": "2026-10-01",
+      "count": 1
+    },
+    {
+      "path": "server/utils/comissao.ts",
+      "find": "26/10/2026",
+      "replace": "01/10/2026",
+      "count": 2
+    },
+    {
+      "path": "client/src/lib/comissao.ts",
+      "find": "2026-10-26",
+      "replace": "2026-10-01",
+      "count": 1
+    },
+    {
+      "path": "server/services/locais.service.ts",
+      "find": "\"2026-10-25\"",
+      "replace": "\"2026-09-30\"",
+      "count": 1
+    },
+    {
+      "path": "client/src/components/cadastros/LocaisTab.tsx",
+      "find": "26/10/2026",
+      "replace": "01/10/2026",
+      "count": 1
+    },
+    {
+      "path": "client/src/components/fechamentos/FechamentoForm.tsx",
+      "find": "26/10/2026",
+      "replace": "01/10/2026",
+      "count": 1
+    },
+    {
+      "path": "server/services/viagens.service.ts",
+      "find": "const preservarHistorico = !!atual && dataComissaoAnteriorAoReajuste(atual.dataManifesto);",
+      "replace": "const preservarHistorico = !!atual;",
+      "count": 1
+    },
+    {
+      "path": "server/services/viagens.service.ts",
+      "find": "import { dataComissaoAnteriorAoReajuste, valorComissaoPorDestino } from \"../utils/comissao.js\";",
+      "replace": "import { valorComissaoPorDestino } from \"../utils/comissao.js\";",
+      "count": 1
+    },
+    {
+      "path": "tests/test-comissao-outros-historico.mjs",
+      "replace_full": "import assert from 'node:assert/strict';\nimport test from 'node:test';\nimport { valorComissaoPorDestino } from '../server/utils/comissao.ts';\nconst outros = { cidade:'Vilhena', uf:'RO', valorLegado:275 };\ntest('Outros ate 30/09/2026 custa 275',()=>{\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-09-30'}),275);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'30/09/2026'}),275);\n});\ntest('Outros desde 01/10/2026 custa 300',()=>{\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-10-01'}),300);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'01/10/2026'}),300);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-10-25'}),300);\n});\ntest('Colniza e Para nao mudam',()=>{\n assert.equal(valorComissaoPorDestino({cidade:'Colniza',uf:'MT',dataReferencia:'2026-09-30'}),350);\n assert.equal(valorComissaoPorDestino({cidade:'Santarem',uf:'PA',dataReferencia:'2026-09-30'}),300);\n assert.equal(valorComissaoPorDestino({cidade:'Santarem',uf:'PA',dataReferencia:'2026-10-01'}),300);\n});\ntest('Cadastro legado sem UF com valor 300 continua 300',()=>{\n assert.equal(valorComissaoPorDestino({cidade:'Santarem',uf:null,valorLegado:300,dataReferencia:'2026-09-30'}),300);\n});\nconst {valorComissaoDoLocalNaData}=await import('../client/src/lib/comissao.ts');\ntest('Interface reflete a vigencia sem retroagir setembro',()=>{\n const local={cidade:'Vilhena',uf:'RO',valorComissao:300,valorComissaoAnterior:275};\n assert.equal(valorComissaoDoLocalNaData(local,'2026-09-30'),275);\n assert.equal(valorComissaoDoLocalNaData(local,'2026-10-01'),300);\n assert.equal(valorComissaoDoLocalNaData(local,'2026-10-25'),300);\n});\ntest('Valor cadastrado previamente em registros nao pode ser sobrescrito em edicao',async()=>{\n const fs=await import('node:fs');\n const src=fs.readFileSync(new URL('../server/services/viagens.service.ts',import.meta.url),'utf8');\n assert.match(src,/const preservarHistorico = !!atual;/);\n assert.match(src,/preservarHistorico\\s*\\? number\\(atual\\.valorComissao\\)/);\n const locais=fs.readFileSync(new URL('../server/services/locais.service.ts',import.meta.url),'utf8');\n assert.match(locais,/dataReferencia: \"2026-09-30\"/);\n const financeiro=fs.readFileSync(new URL('../server/services/financeiro.service.ts',import.meta.url),'utf8');\n assert.match(financeiro,/valorPersistido!==0/);\n});\n",
+      "previous": "import assert from 'node:assert/strict';\nimport test from 'node:test';\nimport { valorComissaoPorDestino } from '../server/utils/comissao.ts';\n\nconst outros = { cidade:'Lucas do Rio Verde', uf:'MT', valorLegado:275 };\ntest('Outros em viagens antigas continua R$ 275', () => {\n  assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-10-25'}), 275);\n});\ntest('Outros nas viagens de 26/10/2026 passa a R$ 300', () => {\n  assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-10-26'}), 300);\n});\ntest('Outros nas viagens posteriores passa a R$ 300', () => {\n  assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-11-03'}), 300);\n});\ntest('Colniza e Pará não mudam', () => {\n  assert.equal(valorComissaoPorDestino({cidade:'Colniza', uf:'MT', dataReferencia:'2026-10-26'}), 350);\n  assert.equal(valorComissaoPorDestino({cidade:'Santarém', uf:'PA', dataReferencia:'2026-10-25'}), 300);\n  assert.equal(valorComissaoPorDestino({cidade:'Santarém', uf:'PA', dataReferencia:'2026-10-26'}), 300);\n});\ntest('Legado sem UF cadastrado como 300 mantém seu valor', () => {\n  assert.equal(valorComissaoPorDestino({cidade:'Santarém', uf:null, valorLegado:300, dataReferencia:'2026-10-25'}),300);\n});\n\nconst { valorComissaoDoLocalNaData } = await import('../client/src/lib/comissao.ts');\ntest('Interface mostra Outros histórico conforme campo enviado pela API', () => {\n  assert.equal(valorComissaoDoLocalNaData({cidade:'Vilhena', uf:'RO', valorComissao:300, valorComissaoAnterior:275}, '2026-10-25'), 275);\n  assert.equal(valorComissaoDoLocalNaData({cidade:'Vilhena', uf:'RO', valorComissao:300, valorComissaoAnterior:275}, '2026-10-26'), 300);\n});\ntest('Interface preserva categoria legada do Pará sem UF', () => {\n  assert.equal(valorComissaoDoLocalNaData({cidade:'Cidade antiga', uf:null, valorComissao:300, valorComissaoAnterior:300}, '2026-10-25'), 300);\n});\ntest('Interface mantém Colniza e Pará em todas as datas', () => {\n  assert.equal(valorComissaoDoLocalNaData({cidade:'Colniza', uf:'MT', valorComissao:350}, '2026-09-01'), 350);\n  assert.equal(valorComissaoDoLocalNaData({cidade:'Santarém', uf:'PA', valorComissao:300}, '2026-10-31'), 300);\n});\ntest('Viagens antigas não mudam só por editar: regras estão conectadas ao snapshot e data', async () => {\n  const fs = await import('node:fs');\n  const [service, finance, dre, fechamento, local] = [\n    'server/services/viagens.service.ts', 'server/services/financeiro.service.ts',\n    'server/services/dre-operacional.service.ts', 'server/services/fechamentos.service.ts',\n    'server/services/locais.service.ts',\n  ].map(p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8'));\n  assert.match(service,/preservarHistorico[\\s\\S]*number\\(atual\\.valorComissao\\)/);\n  assert.match(service,/dataReferencia: viagem\\.dataManifesto/);\n  assert.match(finance,/valorPersistido!==0/);\n  assert.match(dre,/persistida!==0\\?persistida/);\n  assert.match(fechamento,/dataReferencia: viagem\\.dataViagem \\?\\? dataFim/);\n  assert.match(local,/valorComissaoAnterior:/);\n});\n"
+    },
+    {
+      "path": "tests/test-comissao-vigencia-0110.mjs",
+      "create": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport fs from 'node:fs';\nimport { valorComissaoPorDestino, VIGENCIA_COMISSAO_OUTROS } from '../server/utils/comissao.ts';\nimport { valorComissaoDoLocalNaData } from '../client/src/lib/comissao.ts';\nconst outros = { cidade: 'Vilhena', uf: 'RO', valorLegado: 275 };\ntest('vigencia de Outros inicia em 01/10/2026', () => {\n assert.equal(VIGENCIA_COMISSAO_OUTROS, '2026-10-01');\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-09-30'}), 275);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-10-01'}), 300);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'01/10/2026'}), 300);\n assert.equal(valorComissaoPorDestino({...outros, dataReferencia:'2026-10-25'}), 300);\n});\ntest('interface e backend usam mesma vigencia', () => {\n const local = { cidade:'Vilhena', uf:'RO', valorComissao:300, valorComissaoAnterior:275 };\n assert.equal(valorComissaoDoLocalNaData(local,'2026-09-30'),275);\n assert.equal(valorComissaoDoLocalNaData(local,'2026-10-01'),300);\n});\ntest('comissoes gravadas em viagens existentes nao mudam em edicoes',()=>{\n const src=fs.readFileSync(new URL('../server/services/viagens.service.ts',import.meta.url),'utf8');\n assert.match(src,/const preservarHistorico = !!atual;/);\n assert.match(src,/preservarHistorico\\s*\\? number\\(atual\\.valorComissao\\)/);\n});\ntest('valor legado de Setembro entregue aos relatorios',()=>{\n const src=fs.readFileSync(new URL('../server/services/locais.service.ts',import.meta.url),'utf8');\n assert.match(src,/dataReferencia: \"2026-09-30\"/);\n});\ntest('holerites existentes preservam valores salvos ao salvar sem mudar viagens',()=>{\n const s=fs.readFileSync(new URL('../server/services/fechamentos.service.ts',import.meta.url),'utf8');\n assert.match(s,/preservarFechamentoGravado/);\n assert.match(s,/preservarFechamentoGravado\\s*\\? number\\(atual\\.valorComissoes\\)/);\n});\n"
+    },
+    {
+      "path": "server/services/fechamentos.service.ts",
+      "find": "  async update(id: string, input: any) {\n    const motorista = await ensureMotoristaDisponivel(input.motoristaId, id);\n    const valorComissoes = await calcularValorComissoes(input.viagens, input.dataFim);\n    const salarioFixo = number(motorista.salarioBase);",
+      "replace": "  async update(id: string, input: any) {\n    const motorista = await ensureMotoristaDisponivel(input.motoristaId, id);\n    // Ao editar um fechamento ja salvo sem alterar a composicao das viagens,\n    // os valores persistidos sao mantidos. A mudanca de tabela nao reprecifica holerites.\n    const atual = await prisma.fechamento.findUnique({ where: { id }, include });\n    if (!atual) throw new AppError(404, \"Holerite nao encontrado.\");\n    const antes = atual.viagens.map((v: any) => [v.localId, v.dataViagem ? dateOnly(v.dataViagem) : \"\", v.quantidade].join(\"|\")).sort();\n    const depois = input.viagens.map((v: any) => [v.localId, v.dataViagem || \"\", 1].join(\"|\")).sort();\n    const preservarFechamentoGravado = atual.motoristaId === input.motoristaId &&\n      dateOnly(atual.dataInicio) === input.dataInicio && dateOnly(atual.dataFim) === input.dataFim &&\n      antes.length === depois.length && antes.every((item: string, index: number) => item === depois[index]);\n    const valorComissoes = preservarFechamentoGravado ? number(atual.valorComissoes) : await calcularValorComissoes(input.viagens, input.dataFim);\n    const salarioFixo = preservarFechamentoGravado ? number(atual.salarioFixo) : number(motorista.salarioBase);"
+    }
+  ]
+}

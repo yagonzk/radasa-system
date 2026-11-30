@@ -1,0 +1,14 @@
+[
+  {
+    "path": "client/src/lib/comissao.ts",
+    "existing": true
+  },
+  {
+    "path": "client/src/pages/Viagens.tsx",
+    "existing": true
+  },
+  {
+    "path": "tests/comissao-abertura-automatica-0110.test.mjs",
+    "existing": false
+  }
+]

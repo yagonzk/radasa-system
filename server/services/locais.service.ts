@@ -6,6 +6,7 @@ import { valorComissaoPorDestino } from "../utils/comissao.js";
 const serialize = (item: any) => ({
   ...item,
   uf: item.uf || null,
+  valorComissaoLegado: number(item.valorComissao),
   valorComissao: valorComissaoPorDestino({
     cidade: item.cidade,
     uf: item.uf,

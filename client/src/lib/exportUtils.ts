@@ -1,6 +1,7 @@
 import { escapeHtml } from "./escapeHtml";
 import type { Fechamento, Motorista, Local, Viagem } from "./store";
 import { expandirViagensFechamento, formatFechamentoViagemLabel } from "./fechamentoViagem";
+import { valorComissaoDeViagemRegistrada } from "./comissao";
 
 /**
  * Format currency in BRL
@@ -120,16 +121,22 @@ export function exportToPDF(
   const rows = fechamentos
     .map((f) => {
       const motorista = motoristas.find((m) => m.id === f.motoristaId);
-      const locaisStr = expandirViagensFechamento(f, viagensCadastradas, locais)
-        .map((v) => {
-          const local = locais.find((l) => l.id === v.localId);
-          return `<tr><td style="padding:4px 8px;border:1px solid #ddd;">${
-            escapeHtml(formatFechamentoViagemLabel(v.dataViagem, local ? local.cidade : v.cidade || "—"))
-          }</td><td style="padding:4px 8px;border:1px solid #ddd;text-align:right;">${
-            local ? formatBRL(local.valorComissao) : "—"
-          }</td></tr>`;
-        })
-        .join("");
+      const itensImpressao = expandirViagensFechamento(f, viagensCadastradas, locais);
+      const valoresImpressao = itensImpressao.map((v) => {
+        const local = locais.find((l) => l.id === v.localId);
+        return local ? valorComissaoDeViagemRegistrada({ motoristaId: f.motoristaId, viagensCadastradas, cidade: local.cidade, uf: local.uf,
+          valorLegado: local.valorComissaoLegado ?? local.valorComissao, localCreatedAt: local.createdAt,
+          dataViagem: v.dataViagem || f.dataFim }) : 0;
+      });
+      const somenteTotalHistorico = Math.abs(valoresImpressao.reduce((s, n) => s + n, 0) - Number(f.valorComissoes)) > 0.005;
+      const locaisStr = itensImpressao.map((v, i) => {
+        const local = locais.find((l) => l.id === v.localId);
+        return `<tr><td style="padding:4px 8px;border:1px solid #ddd;">${
+          escapeHtml(formatFechamentoViagemLabel(v.dataViagem, local ? local.cidade : v.cidade || "—"))
+        }</td><td style="padding:4px 8px;border:1px solid #ddd;text-align:right;">${
+          somenteTotalHistorico ? "Valor consolidado histórico" : formatBRL(valoresImpressao[i])
+        }</td></tr>`;
+      }).join("");
       const totalViagens = expandirViagensFechamento(f, viagensCadastradas, locais).length;
       return `
         <div style="margin-bottom:24px;padding:16px;border:1px solid #ddd;border-radius:8px;">

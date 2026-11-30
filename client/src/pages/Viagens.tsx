@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Layout from "@/components/Layout";
 import { useViagens, useMotoristas, useVeiculos, useAbastecimentos, useLocais, type Motorista, type Veiculo, type Viagem } from "@/lib/store";
 import { formatBRL, formatDate } from "@/lib/exportUtils";
+import { valorComissaoPorDestino, resolverComissaoAcerto, deveAplicarComissaoOutrosAoAbrir } from "@/lib/comissao";
 import { api } from "@/lib/api";
 import { extrairTextoPdf, type PdfTextProgress } from "@/lib/pdfText";
 import { Button } from "@/components/ui/button";
@@ -91,21 +92,21 @@ const viagemColumns: Array<{
   { key: "lucroBruto", label: "Lucro Bruto", align: "right" },
 ];
 
-function viagemTotalCusto(viagem: Viagem, locais: Array<{ cidade: string; valorComissao?: number | null }> = []) {
+function viagemTotalCusto(viagem: Viagem, locais: Array<{ cidade: string; uf?: string | null; valorComissao?: number | null; valorComissaoLegado?: number | null; createdAt?: string }> = []) {
   const comissaoPersistida = Number(viagem.valorComissao || 0);
   const localComissao = comissaoPersistida === 0
     ? locais.find((local) => normalizeCidadeLookup(local.cidade) === normalizeCidadeLookup(viagem.cidadeEntrega))
     : undefined;
-  const valorComissao = comissaoPersistida !== 0 ? comissaoPersistida : Number(localComissao?.valorComissao ?? 0);
+  const valorComissao = comissaoPersistida !== 0 ? comissaoPersistida : (localComissao ? valorComissaoPorDestino({ cidade: localComissao.cidade, uf: localComissao.uf, valorLegado: localComissao.valorComissaoLegado ?? localComissao.valorComissao, localCreatedAt: localComissao.createdAt, dataViagem: viagem.dataManifesto }) : 0);
   return viagem.valorAbastecimento + viagem.valorPedagio + viagem.valorDiaria + viagem.valorChapa + Number(viagem.valorMulta || 0) + Number(viagem.valorCustoExtra || 0) + valorComissao;
 }
 
-function viagemCustoPorKm(viagem: Viagem, locais: Array<{ cidade: string; valorComissao?: number | null }> = []) {
+function viagemCustoPorKm(viagem: Viagem, locais: Array<{ cidade: string; uf?: string | null; valorComissao?: number | null; valorComissaoLegado?: number | null; createdAt?: string }> = []) {
   const total = viagemTotalCusto(viagem, locais);
   return viagem.distanciaKm > 0 ? total / viagem.distanciaKm : 0;
 }
 
-function viagemLucroBruto(viagem: Viagem, locais: Array<{ cidade: string; valorComissao?: number | null }> = []) {
+function viagemLucroBruto(viagem: Viagem, locais: Array<{ cidade: string; uf?: string | null; valorComissao?: number | null; valorComissaoLegado?: number | null; createdAt?: string }> = []) {
   return viagem.valorFrete - viagemTotalCusto(viagem, locais);
 }
 
@@ -352,6 +353,7 @@ export default function Viagens() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingViagem, setEditingViagem] = useState<Viagem | null>(null);
+  const [atualizarComissaoDesteAcerto, setAtualizarComissaoDesteAcerto] = useState(false);
   const [viewingViagem, setViewingViagem] = useState<Viagem | null>(null);
   const [search, setSearch] = useState("");
   const [ufFiltro, setUfFiltro] = useState<"TODOS" | "MT" | "PA">("TODOS");
@@ -487,7 +489,23 @@ export default function Viagens() {
     () => locais.find((local) => normalizeCidadeLookup(local.cidade) === normalizeCidadeLookup(cidadeEntrega)),
     [cidadeEntrega, locais],
   );
-  const valorComissaoAutomatica = Number(localComissao?.valorComissao ?? 0);
+  const edicaoMesmoDestino = Boolean(editingViagem)
+    && normalizeCidadeLookup(editingViagem!.cidadeEntrega) === normalizeCidadeLookup(cidadeEntrega)
+    && editingViagem!.dataManifesto === dataManifesto;
+  const comissaoPelaTabela = localComissao ? valorComissaoPorDestino({
+    cidade: localComissao.cidade, uf: localComissao.uf,
+    valorLegado: localComissao.valorComissaoLegado ?? localComissao.valorComissao,
+    localCreatedAt: localComissao.createdAt,
+    dataViagem: dataManifesto,
+  }) : 0;
+  const comissaoDoAcerto = resolverComissaoAcerto({
+    comissaoTabela: comissaoPelaTabela,
+    dataViagem: dataManifesto,
+    valorRegistrado: editingViagem?.valorComissao,
+    mesmoAcerto: edicaoMesmoDestino,
+    atualizacaoSolicitada: atualizarComissaoDesteAcerto,
+  });
+  const valorComissaoAutomatica = comissaoDoAcerto.valor;
   const valorAbastecimentoSelecionado = abastecimentosSelecionados.reduce((total, item) => total + Number(item?.valorTotal ?? 0), 0);
 
 
@@ -623,6 +641,7 @@ export default function Viagens() {
     resetForm();
     setManifestoVinculado(null);
     setEditingViagem(null);
+    setAtualizarComissaoDesteAcerto(false);
     setFormOpen(true);
 
     if (motoristasAtivos.length === 0) {
@@ -636,6 +655,19 @@ export default function Viagens() {
   const preencherEdicao = (v: Viagem) => {
     setManifestoVinculado(null);
     setEditingViagem(v);
+    // Acertos de Outros na nova vigencia abrem com a tarifa atual selecionada.
+    // Somente Salvar persiste a alteracao; holerites existentes permanecem intactos.
+    const localParaComissao = locais.find((local) =>
+      normalizeCidadeLookup(local.cidade) === normalizeCidadeLookup(v.cidadeEntrega),
+    );
+    setAtualizarComissaoDesteAcerto(Boolean(localParaComissao && deveAplicarComissaoOutrosAoAbrir({
+      cidade: localParaComissao.cidade,
+      uf: localParaComissao.uf,
+      valorLegado: localParaComissao.valorComissaoLegado ?? localParaComissao.valorComissao,
+      localCreatedAt: localParaComissao.createdAt,
+      dataViagem: v.dataManifesto,
+      valorRegistrado: v.valorComissao,
+    })));
     setPlaca(v.placa);
     setMotoristaId(v.motoristaId);
     setValorFrete(String(v.valorFrete));
@@ -666,6 +698,7 @@ export default function Viagens() {
     setViewingViagem(v);
   };
   const resetForm = () => {
+    setAtualizarComissaoDesteAcerto(false);
     setPlaca("");
     setMotoristaId("");
     setValorFrete("");
@@ -846,13 +879,27 @@ export default function Viagens() {
     setSaving(true);
     try {
       if (editingViagem) {
-        await update(editingViagem.id, data);
-        toast.success("Acerto atualizado com sucesso!");
+        const viagemAtualizada = await update(editingViagem.id, data);
+        // O campo do formulario pode apresentar R$ 300 como proposta antes de persistir.
+        // Nunca informar sucesso quando o servidor efetivamente conservou R$ 275.
+        if (Math.abs(Number(viagemAtualizada.valorComissao ?? 0) - valorComissaoAutomatica) > 0.005) {
+          setEditingViagem(viagemAtualizada);
+          toast.error("O servidor manteve a comissão anterior. A listagem continua mostrando o valor realmente gravado; revise este acerto antes de tentar novamente.");
+          return;
+        }
+        toast.success("Acerto atualizado e comissão confirmada pelo servidor!");
       } else {
         await create(data);
         toast.success("Acerto registrado com sucesso!");
       }
       setFormOpen(false);
+      // Buscar de novo o registro persistido, em vez de mostrar uma previa otimista.
+      // Uma falha na releitura nao desfaz uma gravacao concluida.
+      try {
+        await loadRange(columnFilters.dataInicio, columnFilters.dataFim);
+      } catch {
+        toast.warning("O acerto foi salvo, mas não foi possível atualizar a listagem. Recarregue a página para ver os valores gravados.");
+      }
     } catch (error: any) {
       console.error("Falha ao salvar viagem.", error);
       toast.error(
@@ -1510,9 +1557,29 @@ export default function Viagens() {
                 <p className="text-xs text-muted-foreground">Você pode vincular várias notas da mesma placa. Elas entram no custo da viagem, mas não são somadas novamente no DRE Operacional.</p>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-sm font-medium">Comissão automática (R$)</Label>
+                <Label className="text-sm font-medium">{comissaoDoAcerto.preservandoRegistro ? "Comissão registrada (R$)" : "Comissão automática (R$)"}</Label>
                 <Input value={valorComissaoAutomatica ? valorComissaoAutomatica.toFixed(2) : "0.00"} readOnly className="bg-muted/40" />
-                <p className="text-xs text-muted-foreground">{localComissao ? `Calculada pela última cidade: ${cidadeEntrega}. Não entra no DRE Operacional.` : cidadeEntrega ? "Comissão não cadastrada para este destino." : "Informe a cidade de entrega para calcular a comissão."}</p>
+                <p className="text-xs text-muted-foreground">{comissaoDoAcerto.preservandoRegistro
+                  ? "Valor salvo nesta viagem, mantido para não alterar o histórico."
+                  : localComissao
+                    ? `Calculada pela última cidade: ${cidadeEntrega}, conforme a data do manifesto. Não entra no DRE Operacional.`
+                    : cidadeEntrega ? "Comissão não cadastrada para este destino." : "Informe a cidade de entrega para calcular a comissão."}</p>
+                {comissaoDoAcerto.podeAtualizar && !atualizarComissaoDesteAcerto && (
+                  <div className="space-y-2 rounded-md border border-border bg-muted/20 p-2">
+                    <p className="text-xs text-muted-foreground">Para esta viagem, a tabela vigente indica {formatBRL(comissaoPelaTabela)}. O valor já salvo só muda se você optar por atualizá-lo.</p>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setAtualizarComissaoDesteAcerto(true)}>
+                      Aplicar {formatBRL(comissaoPelaTabela)} somente neste acerto
+                    </Button>
+                  </div>
+                )}
+                {comissaoDoAcerto.podeAtualizar && atualizarComissaoDesteAcerto && (
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground">A tarifa vigente de {formatBRL(comissaoPelaTabela)} foi selecionada. Ao salvar, apenas este acerto será atualizado; holerites já emitidos não mudam.</p>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setAtualizarComissaoDesteAcerto(false)}>
+                      Manter comissão registrada
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1643,7 +1710,12 @@ export default function Viagens() {
             const comissaoPersistida = Number(viewingViagem.valorComissao ?? 0);
             const comissaoVisualizacao = comissaoPersistida !== 0
               ? comissaoPersistida
-              : Number(localComissaoVisualizacao?.valorComissao ?? 0);
+              : (localComissaoVisualizacao ? valorComissaoPorDestino({
+                  cidade: localComissaoVisualizacao.cidade, uf: localComissaoVisualizacao.uf,
+                  valorLegado: localComissaoVisualizacao.valorComissaoLegado ?? localComissaoVisualizacao.valorComissao,
+                  localCreatedAt: localComissaoVisualizacao.createdAt,
+                  dataViagem: viewingViagem.dataManifesto,
+                }) : 0);
 
             const combustivel = Number(viewingViagem.valorAbastecimento ?? 0);
             const pedagio = Number(viewingViagem.valorPedagio ?? 0);

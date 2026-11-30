@@ -1,0 +1,24 @@
+RADASA - CORRECAO DO DESTINATARIO PREDOMINANTE V2
+
+Problema reproduzido:
+  Agua Lebrinha (remetente/tomador) era preservada em um CIOT em vez de Mango Gas
+  (destinatario do CT-e com destino mais distante).
+
+Mudancas:
+- Identifica contratantes preenchidos anteriormente pelo XML, incluindo remetente/tomador.
+- Recalcula o CT-e predominante ao reabrir rascunhos com CT-es vinculados.
+- Sincroniza o destinatario e a rota antes de preparar o CIOT para a ANTT.
+- Nao altera a edicao manual realizada no formulario atual.
+- Nao altera comprovante, listagem compacta, banco, emissao, certificados ou backend ANTT.
+- Se nao for possivel comparar as distancias rodoviarias, NAO escolhe por ordem nem por valor.
+- Rascunhos devem ser revisados e salvos. Os CIOTs ja autorizados nao sao alterados.
+
+Instalacao:
+  1. Extraia o conteudo deste ZIP na raiz do projeto Radasa.
+  2. Execute: node .\\INSTALAR-RADASA-CIOT-DESTINATARIO-V2.mjs
+  3. Apenas quando o instalador mostrar CORRIGIDO_E_VERIFICADO: pnpm run deploy:cloudflare
+
+ATENCAO: Verifique se o destinatario e realmente o contratante do frete na operacao
+antes da emissao, conforme as exigencias da ANTT. Sao papeis fiscais distintos.
+
+O instalador somente aceita a versao compativel, cria backup e reverte em caso de falha.

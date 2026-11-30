@@ -34,6 +34,12 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
     return res.status(400).json({ message: "Dados inválidos", issues: error.issues });
   }
 
+  if (typeof error === "object" && error !== null && "name" in error && error.name === "MulterError") {
+    const code = "code" in error ? String(error.code) : "";
+    if (code === "LIMIT_FILE_SIZE") return res.status(413).json({ message: "Arquivo muito grande. Limite de 10 MB." });
+    return res.status(400).json({ message: "Anexo inválido ou quantidade de arquivos excedida." });
+  }
+
   if (error instanceof AppError) {
     return res.status(error.statusCode).json({ message: error.message, details: error.details });
   }

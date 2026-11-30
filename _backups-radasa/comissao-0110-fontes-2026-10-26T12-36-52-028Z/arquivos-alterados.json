@@ -1,0 +1,58 @@
+[
+  {
+    "relative": "server/utils/comissao.ts",
+    "existed": true
+  },
+  {
+    "relative": "server/services/viagens.service.ts",
+    "existed": true
+  },
+  {
+    "relative": "server/services/fechamentos.service.ts",
+    "existed": true
+  },
+  {
+    "relative": "server/services/financeiro.service.ts",
+    "existed": true
+  },
+  {
+    "relative": "server/services/dre-operacional.service.ts",
+    "existed": true
+  },
+  {
+    "relative": "server/services/locais.service.ts",
+    "existed": true
+  },
+  {
+    "relative": "client/src/lib/store.ts",
+    "existed": true
+  },
+  {
+    "relative": "client/src/lib/comissao.ts",
+    "existed": false
+  },
+  {
+    "relative": "client/src/lib/exportUtils.ts",
+    "existed": true
+  },
+  {
+    "relative": "client/src/pages/Viagens.tsx",
+    "existed": true
+  },
+  {
+    "relative": "client/src/components/cadastros/LocaisTab.tsx",
+    "existed": true
+  },
+  {
+    "relative": "client/src/components/fechamentos/FechamentoForm.tsx",
+    "existed": true
+  },
+  {
+    "relative": "client/src/components/fechamentos/DetalheFechamento.tsx",
+    "existed": true
+  },
+  {
+    "relative": "tests/comissao-vigencia-0110-fontes-atuais.test.mjs",
+    "existed": false
+  }
+]

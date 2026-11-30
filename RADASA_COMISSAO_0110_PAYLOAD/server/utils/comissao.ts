@@ -1,0 +1,43 @@
+/** Vigência da tabela: os valores registrados nas viagens/holerites são históricos. */
+export const INICIO_COMISSAO_OUTROS_300 = "2026-10-01";
+
+function normalizeText(value: unknown) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function somenteData(value: unknown): string | undefined {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? undefined : value.toISOString().slice(0, 10);
+  }
+  if (typeof value !== "string") return undefined;
+  const input = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(input)) return input.slice(0, 10);
+  const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(input);
+  return br ? `${br[3]}-${br[2]}-${br[1]}` : undefined;
+}
+
+export function valorComissaoPorDestino(input: {
+  cidade: unknown;
+  uf?: unknown;
+  valorLegado?: unknown;
+  dataViagem?: unknown;
+  localCreatedAt?: unknown;
+}): number {
+  const cidade = normalizeText(input.cidade).replace(/\s*[/,\-]\s*[A-Z]{2}\s*$/, "").trim();
+  const uf = normalizeText(input.uf);
+  const data = somenteData(input.dataViagem);
+  const criadoEm = somenteData(input.localCreatedAt);
+  const legado = Number(input.valorLegado ?? 0);
+
+  if (cidade === "COLNIZA") return 350;
+  if (uf === "PA") return 300;
+  // Cadastro legado sem UF, anterior à mudança: R$ 300 identificava Pará.
+  if (!uf && Math.abs(legado - 300) < 0.005 && (!criadoEm || criadoEm < INICIO_COMISSAO_OUTROS_300)) return 300;
+  // Sem data: tabela atual para novos cadastros. Histórico precisa passar dataViagem.
+  return data && data < INICIO_COMISSAO_OUTROS_300 ? 275 : 300;
+}

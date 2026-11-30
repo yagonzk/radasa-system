@@ -19,7 +19,7 @@ import { REALTIME_CHANGE_EVENT, realtimeChangeTouches } from "@/lib/realtime";
 
 type LicenseStatus = "ATIVA" | "VENCIDA" | "SUSPENSA" | "NAO_CONTRATADO" | "ILIMITADA";
 type LicenseSummary = {
-  module: "TRANSPORTES" | "AGRO";
+  module: "TRANSPORTES" | "AGRO" | "PISCINAS";
   status: LicenseStatus;
   active: boolean;
   unlimited: boolean;
@@ -44,7 +44,7 @@ type AdminUser = {
   licenses: LicenseSummary[];
 };
 
-function licenseOf(user: AdminUser, module: "TRANSPORTES" | "AGRO") {
+function licenseOf(user: AdminUser, module: "TRANSPORTES" | "AGRO" | "PISCINAS") {
   return user.licenses?.find((license) => license.module === module) ?? {
     module,
     status: "NAO_CONTRATADO" as const,
@@ -238,18 +238,20 @@ export default function Administracao() {
                   <th className="px-4 py-3">Situação</th>
                   <th className="px-4 py-3">Transportes</th>
                   <th className="px-4 py-3">Agro</th>
+                  <th className="px-4 py-3">Piscinas</th>
                   <th className="px-4 py-3">Última atividade</th>
                   <th className="w-16 px-4 py-3"></th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">Carregando usuários...</td></tr>
+                  <tr><td colSpan={9} className="px-4 py-12 text-center text-muted-foreground">Carregando usuários...</td></tr>
                 ) : filtered.length === 0 ? (
-                  <tr><td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">Nenhuma conta encontrada com os filtros informados.</td></tr>
+                  <tr><td colSpan={9} className="px-4 py-12 text-center text-muted-foreground">Nenhuma conta encontrada com os filtros informados.</td></tr>
                 ) : filtered.map((user) => {
                   const transport = licenseOf(user, "TRANSPORTES");
                   const agro = licenseOf(user, "AGRO");
+                  const piscinas = licenseOf(user, "PISCINAS");
                   return (
                     <tr key={user.id} className="border-t transition hover:bg-muted/25">
                       <td className="px-4 py-3">
@@ -265,6 +267,7 @@ export default function Administracao() {
                       </td>
                       <td className="px-4 py-3"><Badge variant="outline" className={licenseClass(transport.status)}>{licenseLabel(transport)}</Badge></td>
                       <td className="px-4 py-3"><Badge variant="outline" className={licenseClass(agro.status)}>{licenseLabel(agro)}</Badge></td>
+                      <td className="px-4 py-3"><Badge variant="outline" className={licenseClass(piscinas.status)}>{licenseLabel(piscinas)}</Badge></td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" />{formatDate(user.lastActivityAt)}</span>
                       </td>

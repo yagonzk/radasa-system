@@ -1,0 +1,15 @@
+{
+  "name": "RADASA-ACERTO-CUSTOS-REFRESH-CONFERENCIA-V3",
+  "files": [
+    {
+      "path": "client/src/pages/Viagens.tsx",
+      "oldSha256": "ac77b78d065b6f0b90f8d92bc69ae970d4f841cc6d4ae404d562bdfc41172514",
+      "newSha256": "384d2f3a0400e35b62cbc24bb79c0302f8a2dedd064866cb48ce3260ff1e01a1"
+    },
+    {
+      "path": "tests/comissao-custos-pos-salvamento.test.mjs",
+      "oldSha256": null,
+      "newSha256": "73416c16fb3c9370e18f5d4e9ac23cfd6025e580be19cadeecf6aa69f23b817e"
+    }
+  ]
+}

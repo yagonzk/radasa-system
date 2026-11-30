@@ -35,31 +35,39 @@ const nested = (input: any) =>
     dataViagem: v.dataViagem ? parseDateOnly(v.dataViagem) : null,
   }));
 
-async function calcularValorComissoes(viagens: Array<{ localId: string; quantidade: number }>) {
+async function calcularValorComissoes(viagens: Array<{ localId: string; quantidade: number; dataViagem?: string | null }>, dataReferencia: string, motoristaId: string) {
   const localIds = Array.from(new Set(viagens.map((viagem) => viagem.localId)));
   const locais = await prisma.local.findMany({
     where: { id: { in: localIds } },
-    select: { id: true, cidade: true, uf: true, valorComissao: true },
+    select: { id: true, cidade: true, uf: true, valorComissao: true, createdAt: true },
   });
 
   if (locais.length !== localIds.length) {
     throw new AppError(400, "Um ou mais locais selecionados não foram encontrados.");
   }
 
-  const valoresPorLocal = new Map(
-    locais.map((local) => [
-      local.id,
-      valorComissaoPorDestino({
-        cidade: local.cidade,
-        uf: local.uf,
-        valorLegado: number(local.valorComissao),
-      }),
-    ]),
-  );
-
+  const locaisPorId = new Map(locais.map((local) => [local.id, local]));
+  const datas = Array.from(new Set(viagens.map((v) => v.dataViagem).filter((v): v is string => Boolean(v))));
+  // Para holerites novos referentes a viagens antigas, a comissão da viagem já
+  // lançada prevalece. O marco de 01/10 não reescreve um acerto de outubro já salvo.
+  const historico = datas.length ? await prisma.viagem.findMany({
+    where: { motoristaId, dataManifesto: { in: datas.map(parseDateOnly) } },
+    select: { cidadeEntrega: true, dataManifesto: true, valorComissao: true },
+  }) : [];
+  const cidadeKey = (v: unknown) => String(v ?? "").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s*[/,\-]\s*[A-Z]{2}\s*$/, "").trim();
   return viagens.reduce((total, viagem) => {
-    const valorComissao = valoresPorLocal.get(viagem.localId) ?? 0;
-    return total + valorComissao * viagem.quantidade;
+    const local = locaisPorId.get(viagem.localId);
+    if (!local) return total;
+    const acerto = viagem.dataViagem ? historico.find((v) =>
+      dateOnly(v.dataManifesto) === viagem.dataViagem && cidadeKey(v.cidadeEntrega) === cidadeKey(local.cidade),
+    ) : undefined;
+    const persistida = number(acerto?.valorComissao);
+    const valor = acerto && persistida !== 0 ? persistida : valorComissaoPorDestino({
+      cidade: local.cidade, uf: local.uf, valorLegado: number(local.valorComissao),
+      localCreatedAt: local.createdAt, dataViagem: viagem.dataViagem || dataReferencia,
+    });
+    return total + valor * viagem.quantidade;
   }, 0);
 }
 
@@ -102,7 +110,7 @@ export const fechamentosService = {
 
   async create(input: any) {
     const motorista = await ensureMotoristaDisponivel(input.motoristaId);
-    const valorComissoes = await calcularValorComissoes(input.viagens);
+    const valorComissoes = await calcularValorComissoes(input.viagens, input.dataFim, input.motoristaId);
     const salarioFixo = number(motorista.salarioBase);
     const valorTotal = salarioFixo + valorComissoes;
 
@@ -125,9 +133,21 @@ export const fechamentosService = {
 
   async update(id: string, input: any) {
     const motorista = await ensureMotoristaDisponivel(input.motoristaId, id);
-    const valorComissoes = await calcularValorComissoes(input.viagens);
-    const salarioFixo = number(motorista.salarioBase);
-    const valorTotal = salarioFixo + valorComissoes;
+    const anterior = await prisma.fechamento.findUnique({ where: { id }, include });
+    if (!anterior) throw new AppError(404, "Holerite não encontrado.");
+    const assinatura = (rows: any[]) => rows.map((v: any) => [
+      String(v.localId), Number(v.quantidade ?? 1),
+      v.dataViagem ? dateOnly(v.dataViagem instanceof Date ? v.dataViagem : parseDateOnly(v.dataViagem)) : "",
+    ].join("|")).sort().join(";");
+    const semMudancaNasViagens = anterior.motoristaId === input.motoristaId
+      && dateOnly(anterior.dataInicio) === input.dataInicio
+      && dateOnly(anterior.dataFim) === input.dataFim
+      && assinatura(anterior.viagens) === assinatura(input.viagens);
+    const valorComissoes = semMudancaNasViagens
+      ? number(anterior.valorComissoes)
+      : await calcularValorComissoes(input.viagens, input.dataFim, input.motoristaId);
+    const salarioFixo = semMudancaNasViagens ? number(anterior.salarioFixo) : number(motorista.salarioBase);
+    const valorTotal = semMudancaNasViagens ? number(anterior.valorTotal) : salarioFixo + valorComissoes;
 
     const item = await prisma.$transaction(async (tx: any) => {
       await tx.fechamentoViagem.deleteMany({ where: { fechamentoId: id } });

@@ -23,9 +23,13 @@ const isManualCommissionCategory=(value:any)=>normalizeCategory(value).includes(
 const classifyFuelProduct=(name:any)=>{const n=normalizeCategory(name);if(n.includes("ARLA"))return "ARLA";if(n.includes("DIESEL"))return "DIESEL";return null};
 const normalizeCidade=(value:any)=>normalizeCategory(value).replace(/\s*[\/,-]?\s*(MT|PA)$/i, "").trim();
 const comissaoDaViagem=(viagem:any,locais:any[])=>{
+ // Um valor salvo é o registro histórico; não o substitua pela tabela vigente.
+ const persistida=number(viagem.valorComissao);
+ if(persistida!==0)return persistida;
  const local=locais.find((item:any)=>normalizeCidade(item.cidade)===normalizeCidade(viagem.cidadeEntrega));
- if(local)return valorComissaoPorDestino({cidade:local.cidade,uf:local.uf,valorLegado:number(local.valorComissao)});
- return number(viagem.valorComissao);
+ return local ? valorComissaoPorDestino({cidade:local.cidade,uf:local.uf,
+   valorLegado:number(local.valorComissao), localCreatedAt:local.createdAt,
+   dataViagem:viagem.dataManifesto}) : 0;
 };
 const DRE_OPERACIONAL_MAX_DIAS=366;
 const dreOperacionalRange=(from?:string,to?:string)=>{
@@ -62,7 +66,7 @@ export const financeiroService={
   const range=(from||to)?{...(from?{gte:parseDateOnly(from)}:{}),...(to?{lte:parseDateOnly(to)}:{})}:undefined;
   const [manual,viagens,romaneios,abastecimentos,estoque,pneus,recapagens,consertos,ordensManutencao,locais]=await runWithConcurrency([
    () => prisma.lancamentoFinanceiro.findMany({where:range?{dataCompetencia:range}:undefined,select:{id:true,tipo:true,categoria:true,valor:true,status:true,numeroDocumento:true}}),
-   () => prisma.viagem.findMany({where:range?{dataManifesto:range}:undefined,select:{valorPedagio:true,valorDiaria:true,valorChapa:true,valorMulta:true,valorComissao:true,cidadeEntrega:true}}),
+   () => prisma.viagem.findMany({where:range?{dataManifesto:range}:undefined,select:{valorPedagio:true,valorDiaria:true,valorChapa:true,valorMulta:true,valorComissao:true,cidadeEntrega:true,dataManifesto:true}}),
    () => prisma.manifesto.findMany({where:range?{dataManifesto:range}:undefined,select:{produtos:{select:{valorTotal:true}}}}),
    () => prisma.abastecimento.findMany({where:range?{dataEmissao:range}:undefined,select:{produtos:{select:{valorTotal:true,produto:{select:{nome:true}}}}}}),
    () => prisma.estoqueMovimentacao.findMany({where:{tipo:"ENTRADA",...(range?{data:range}:{})},select:{valorTotal:true,produto:{select:{categoria:true}}}}),
@@ -70,7 +74,7 @@ export const financeiroService={
    () => prisma.pneuRecapagem.findMany({where:range?{dataEnvio:range}:undefined,select:{valor:true}}),
    () => prisma.pneuConserto.findMany({where:range?{data:range}:undefined,select:{valor:true}}),
    () => prisma.ordemServico.findMany({where:{status:"CONCLUIDA",...(range?{dataConclusao:range}:{})},select:{numero:true,valorPecas:true,valorMaoObra:true,valorOutros:true,desconto:true}}),
-   () => prisma.local.findMany({select:{cidade:true,uf:true,valorComissao:true}})
+   () => prisma.local.findMany({select:{cidade:true,uf:true,valorComissao:true,createdAt:true}})
   ] as const, 2);
   const manualIds=manual.map(x=>x.id);
   const baixasResumo=manualIds.length?await prisma.baixaFinanceira.groupBy({by:["lancamentoId"],where:{lancamentoId:{in:manualIds}},_sum:{valor:true}}):[];
@@ -99,13 +103,13 @@ export const financeiroService={
   const periodo=dreOperacionalRange(from,to);
   const range=periodo.range;
   const [viagens,manual,veiculos,abastecimentos,pneusDetalhe,ordensManutencao,locais]=await runWithConcurrency([
-   () => prisma.viagem.findMany({where:{dataManifesto:range},select:{id:true,placa:true,valorFrete:true,valorPedagio:true,valorDiaria:true,valorComissao:true,valorChapa:true,valorMulta:true,distanciaKm:true,cidadeEntrega:true}}),
+   () => prisma.viagem.findMany({where:{dataManifesto:range},select:{id:true,placa:true,valorFrete:true,valorPedagio:true,valorDiaria:true,valorComissao:true,valorChapa:true,valorMulta:true,distanciaKm:true,cidadeEntrega:true,dataManifesto:true}}),
    () => prisma.lancamentoFinanceiro.findMany({where:{dataCompetencia:range,status:{not:"CANCELADO"}},select:{tipo:true,valor:true,categoria:true,numeroDocumento:true,veiculoId:true,viagemId:true}}),
    () => prisma.veiculo.findMany({select:{id:true,placa:true,ipvaValor:true,ipvaVencimento:true,ipvaPago:true,licenciamentoValor:true,licenciamentoVencimento:true,seguroValor:true,seguroValidade:true}}),
    () => prisma.abastecimento.findMany({where:{dataEmissao:range},select:{veiculoId:true,produtos:{select:{valorTotal:true,produto:{select:{nome:true}}}}}}),
    () => prisma.pneu.findMany({where:{deletedAt:null,dataCompra:range},select:{valorCompra:true,instalacoes:{orderBy:{createdAt:"asc"},take:1,select:{veiculoId:true}}}}),
    () => prisma.ordemServico.findMany({where:{status:"CONCLUIDA",dataConclusao:range},select:{numero:true,veiculoId:true,valorPecas:true,valorMaoObra:true,valorOutros:true,desconto:true}}),
-   () => prisma.local.findMany({select:{cidade:true,uf:true,valorComissao:true}})
+   () => prisma.local.findMany({select:{cidade:true,uf:true,valorComissao:true,createdAt:true}})
   ] as const,2);
 
   const veiculoPlaca=new Map(veiculos.map(x=>[x.id,x.placa]));
@@ -155,7 +159,7 @@ export const financeiroService={
    () => prisma.abastecimento.findMany({where:range?{dataEmissao:range}:undefined,select:{veiculoId:true,valorTotal:true,produtos:{select:{valorTotal:true,produto:{select:{nome:true}}}}}}),
    () => prisma.pneu.findMany({where:{deletedAt:null,...(range?{dataCompra:range}:{})},select:{valorCompra:true,instalacoes:{orderBy:{createdAt:"asc"},take:1,select:{veiculoId:true}}}}),
    () => prisma.ordemServico.findMany({where:{status:"CONCLUIDA",...(range?{dataConclusao:range}:{})},select:{numero:true,veiculoId:true,valorPecas:true,valorMaoObra:true,valorOutros:true,desconto:true}}),
-   () => prisma.local.findMany({select:{cidade:true,uf:true,valorComissao:true}})
+   () => prisma.local.findMany({select:{cidade:true,uf:true,valorComissao:true,createdAt:true}})
   ] as const, 2);
   const clienteNome=new Map(clientes.map(x=>[x.id,x.nomeFantasia||x.razaoSocial||"Sem cliente"]));
   const veiculoPlaca=new Map(veiculos.map(x=>[x.id,x.placa]));

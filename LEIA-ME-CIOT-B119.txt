@@ -1,0 +1,26 @@
+RADASA - CIOT B119 (rascunhos antigos) - 21/10/2026
+
+PROBLEMA ENCONTRADO NO SNAPSHOT DISPONIVEL:
+A correcao anterior deixou de importar contratantes dos XMLs, mas nao removeu
+os documentos ja salvos nos rascunhos. Na montagem do payload para a ANTT,
+ContratantesCargFrac ainda era enviado diretamente da lista persistida.
+
+CORRECAO:
+- Em ContratantesCargFrac, declara apenas os documentos manuais distintos do
+  contratante principal, sem acrescentar tomadores extraidos dos CT-es.
+- Ao reabrir um rascunho antigo, retira o documento duplicado DO FORMULARIO
+  e informa a necessidade de revisar e salvar.
+- Se depois da remocao nao houver outro contratante valido, BLOQUEIA antes
+  de contactar a ANTT.
+- Nao executa emissao, nao altera bancos, nao atualiza CIOT automaticamente.
+- Instala apenas sobre a versao que ja recebeu a correcao XML manual anterior.
+
+INSTALAR: extrair na raiz do projeto; node .\INSTALAR-RADASA-CIOT-B119-RASCUNHOS.mjs
+
+AVISO: esta correcao foi testada contra os arquivos de codigo disponiveis,
+nao contra o Worker publicado. Depois de instalar, execute pnpm run check.
+NAO tente enviar novamente operacoes marcadas como PROCESSANDO: primeiro use
+Consultar resultado na ANTT para evitar duplicidade oficial.
+Para REJEITADO/RASCUNHO: reabra, confira que o principal nao esta nos
+adicionais, salve, prepare, confira a simulacao e apenas entao considere
+nova emissao. Se a operacao ja tem identificador oficial, concilie primeiro.

@@ -4,6 +4,10 @@ import { AppError } from "../utils/app-error.js";
 import tls from "node:tls";
 import axios, { type AxiosInstance } from "axios";
 import { prisma } from "../lib/prisma.js";
+import {
+  contratantesAdicionaisValidos,
+  pendenciasContratantesFracionada,
+} from "../../shared/ciot-fracionada.js";
 import { env } from "../config/env.js";
 import { getRuntimeAnttMtls, getRuntimeAnttConnector } from "../lib/runtime-bindings.js";
 import { safeConnectorRejection } from "./ciot-connector-diagnostics.js";
@@ -814,8 +818,9 @@ export async function prepareOfficialPayload(
     FRACIONADA: 2,
     TAC_AGREGADO: 3,
   };
-  const contractorCnpj = digits(
-    firstUseful(ciot.contratanteCnpj, cte?.tomadorCnpj, cte?.remetenteCnpj, ""),
+  const contractorCnpj = digits(ciot.contratanteCnpj);
+  const contratantesFracionada = contratantesAdicionaisValidos(
+    ciot.cnpjsCargaFracionada, contractorCnpj,
   );
   const recipientCnpj = digits(
     firstUseful(fields.cpfCnpjDestinatario, cte?.destinatarioCnpj, ""),
@@ -895,10 +900,7 @@ export async function prepareOfficialPayload(
       CodigoTipoCarga: fields.codigoTipoCarga,
       ...(ciot.tipoOperacao === "FRACIONADA"
         ? {
-            ContratantesCargFrac: ciot.cnpjsCargaFracionada
-              .split(",")
-              .map(digits)
-              .filter(Boolean),
+            ContratantesCargFrac: contratantesFracionada,
           }
         : {}),
     },
@@ -915,6 +917,11 @@ export async function prepareOfficialPayload(
   };
 
   const missing: string[] = [];
+  if (ciot.tipoOperacao === "FRACIONADA") {
+    missing.push(...pendenciasContratantesFracionada(
+      contractorCnpj, ciot.cnpjsCargaFracionada,
+    ));
+  }
   if (ciot.tipoOperacao === "TAC_AGREGADO")
     missing.push(
       "Emissão direta disponível somente para frota própria de ETC não equiparada a TAC",

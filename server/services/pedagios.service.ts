@@ -263,14 +263,16 @@ export async function calculateTolls(input: {
     .filter((plaza) => isStateRelevant(plaza, input.origin, input.destination))
     .filter((plaza) => endpointHintMatch(plaza, input.origin, input.destination, routeLengthKm) || plazaNearRouteBounds(plaza, preparedRoute))
     .map((plaza) => {
-      if (endpointHintMatch(plaza, input.origin, input.destination, routeLengthKm) && plaza.routeHint) {
+      if (endpointHintMatch(plaza, input.origin, input.destination, routeLengthKm)
+        && plaza.routeHint && Number.isFinite(plaza.routeHint.kmFromCityA)
+        && (plaza.routeHint.kmFromCityA ?? -1) >= 0) {
         // O hint de KM só deve prevalecer quando a geometria escolhida continua
         // próxima ao corredor da praça. Assim uma rota alternativa entre as mesmas
         // cidades não recebe pedágios da MT-220 se desviar por outra rodovia.
         const corridor = nearestRoutePoint(preparedRoute, { latitude: plaza.latitude, longitude: plaza.longitude });
         if (corridor.minDistanceKm <= 12) {
           const originIsCityA = sameCity(input.origin.name, plaza.routeHint.cityA);
-          const hinted = pointAtDistanceFromRouteEnd(route, plaza.routeHint.kmFromCityA, !originIsCityA);
+          const hinted = pointAtDistanceFromRouteEnd(route, plaza.routeHint.kmFromCityA!, !originIsCityA);
           return {
             plaza: hinted.point ? { ...plaza, latitude: hinted.point.latitude, longitude: hinted.point.longitude } : plaza,
             minDistanceKm: 0,

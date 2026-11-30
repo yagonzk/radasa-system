@@ -1,0 +1,22 @@
+RADASA CIOT V2.1 — CORRECAO DO PACOTE DE INSTALACAO
+
+O pacote V2 anterior exigia shared/ciot-destinatario-predominante.ts,
+mas nao o trazia no caminho de destino. Este instalador recupera a
+versao V1 desse helper a partir do proprio ZIP, apenas quando a tela
+CiotGerar.tsx ja possui a correcao V1 compativel. Em seguida instala
+V2, executa os testes do CIOT e pnpm run check com backup e reversao.
+
+Se a tela V1 nao estiver presente ou o codigo local tiver divergido,
+INTERROMPE sem alterar arquivos. Nao substitui a impressao personalizada,
+nao modifica backend, banco de dados, GitHub ou Cloudflare.
+
+Instalar na raiz do Radasa original:
+  Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\RADASA-CIOT-DESTINATARIO-PREDOMINANTE-V2-1.zip" -DestinationPath . -Force
+  node .\INSTALAR-RADASA-CIOT-DESTINATARIO-V2-1.mjs
+  if ($LASTEXITCODE -ne 0) { throw "INSTALACAO_FALHOU_NAO_PUBLICAR" }
+
+Apenas se aparecer RADASA_CIOT_DESTINATARIO_V2_1=CORRIGIDO_E_VERIFICADO:
+  pnpm run deploy:cloudflare
+
+Revise antes de emitir: destinatario no CT-e nao e sempre o contratante
+juridico do frete. Use os dados correspondentes a operacao real.

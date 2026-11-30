@@ -1,8 +1,8 @@
 import { api } from "@/lib/api";
 import { toast } from "sonner";
-import { escapeHtml } from "@/lib/escapeHtml";
+import { abrirComprovanteCiot } from "@/lib/ciot-comprovante";
 import { useMemo, useState } from "react";
-import { Download, Eye, FileBadge2, Printer, Search } from "lucide-react";
+import { Ban, CircleCheck, Download, Eye, Printer, RefreshCw, Search } from "lucide-react";
 import Layout from "@/components/Layout";
 import CiotSubtabs from "@/components/ciot/CiotSubtabs";
 import { Button } from "@/components/ui/button";
@@ -36,76 +36,6 @@ function formatMoney(value: number) {
     style: "currency",
     currency: "BRL",
   });
-}
-
-function printCiot(item: Ciot) {
-  const printWindow = window.open("", "_blank", "width=900,height=700");
-  if (!printWindow) return;
-
-  printWindow.document.write(`
-    <html>
-      <head>
-        <title>CIOT #${escapeHtml(item.idSequencial)}</title>
-        <style>
-          body { font-family: Arial, sans-serif; padding: 32px; color: #111827; }
-          h1 { margin-bottom: 8px; }
-          .muted { color: #6b7280; }
-          .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; margin-top: 24px; }
-          .field { border-bottom: 1px solid #d1d5db; padding: 8px 0; }
-          .label { font-size: 12px; color: #6b7280; display: block; }
-          .value { font-weight: 600; }
-        </style>
-      </head>
-      <body>
-        <h1>Comprovante CIOT</h1>
-        <p class="muted">Extrato interno do Radasa System — dados do registro ANTT</p><p>${(item.payloadAntt as any)?.antt?.ambiente === "homologacao" ? "HOMOLOGAÇÃO — SEM VALIDADE OPERACIONAL" : ""}</p>
-        <div class="grid">
-          <div class="field"><span class="label">ID interno</span><span class="value">#${escapeHtml(item.idSequencial)}</span></div>
-          <div class="field"><span class="label">Número CIOT ANTT</span><span class="value">${escapeHtml(item.numeroCiot ?? "—")}</span></div>
-          <div class="field"><span class="label">Código verificador</span><span class="value">${escapeHtml(item.codigoVerificador ?? "—")}</span></div>
-          <div class="field"><span class="label">Protocolo</span><span class="value">${escapeHtml(item.protocolo ?? "—")}</span></div>
-          <div class="field"><span class="label">Status</span><span class="value">${labels[item.status]}</span></div>
-          <div class="field"><span class="label">Contratante</span><span class="value">${escapeHtml(item.contratanteRazaoSocial || "—")} • ${escapeHtml(item.contratanteCnpj || "—")}</span></div>
-          <div class="field"><span class="label">Contratado</span><span class="value">${escapeHtml(item.contratadoRazaoSocial || "—")} • ${escapeHtml(item.contratadoCnpj || "—")}</span></div>
-          <div class="field"><span class="label">Origem</span><span class="value">${escapeHtml(item.origemCidade)}/${escapeHtml(item.origemUf)}</span></div>
-          <div class="field"><span class="label">Destino</span><span class="value">${escapeHtml(item.destinoCidade)}/${escapeHtml(item.destinoUf)}</span></div>
-          <div class="field"><span class="label">Valor do frete</span><span class="value">${formatMoney(item.valorFrete)}</span></div>
-          <div class="field"><span class="label">Mensagem / aviso ANTT</span><span class="value">${escapeHtml(item.mensagemRetorno || "—")}</span></div>
-          <div class="field"><span class="label">RNTRC</span><span class="value">${escapeHtml(item.rntrc)}</span></div>
-        </div>
-      </body>
-    </html>
-  `);
-  printWindow.document.close();
-  printWindow.focus();
-  printWindow.print();
-}
-
-function downloadCiot(item: Ciot) {
-  const text = [
-    "COMPROVANTE CIOT",
-    `ID interno: #${item.idSequencial}`,
-    `Número CIOT ANTT: ${item.numeroCiot ?? "—"}${item.codigoVerificador ?? ""}`,
-    `Ambiente: ${(item.payloadAntt as any)?.antt?.ambiente || "não informado"}`,
-    `Código verificador: ${item.codigoVerificador ?? "—"}`,
-    `Protocolo: ${item.protocolo ?? "—"}`,
-    `Status: ${labels[item.status]}`,
-    `Contratante: ${item.contratanteRazaoSocial || "—"} • ${item.contratanteCnpj || "—"}`,
-    `Contratado: ${item.contratadoRazaoSocial || "—"} • ${item.contratadoCnpj || "—"}`,
-    `Origem: ${item.origemCidade}/${item.origemUf}`,
-    `Destino: ${item.destinoCidade}/${item.destinoUf}`,
-    `RNTRC: ${item.rntrc}`,
-    `Valor do frete: ${formatMoney(item.valorFrete)}`,
-    `Mensagem / aviso ANTT: ${item.mensagemRetorno || "—"}`,
-  ].join("\n");
-
-  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `ciot-${item.idSequencial}.txt`;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }
 
 export default function CiotGeradosPage() {
@@ -238,16 +168,26 @@ export default function CiotGeradosPage() {
 
         <div className="overflow-hidden rounded-xl border bg-card">
           <div className="overflow-x-auto">
-            <table data-radasa-native-table className="w-full min-w-[1050px] table-auto text-sm">
+            <table data-radasa-native-table className="w-full min-w-[1020px] table-fixed text-xs">
+              {/* RADASA_CIOT_LISTA_COMPACTA_E_IMPRESSAO_AUTOMATICA_V1 */}
+              <colgroup>
+                <col className="w-[14%]" />
+                <col className="w-[17%]" />
+                <col className="w-[14%]" />
+                <col className="w-[17%]" />
+                <col className="w-[10%]" />
+                <col className="w-[8%]" />
+                <col className="w-[20%]" />
+              </colgroup>
               <thead className="border-b bg-muted/50">
                 <tr>
-                  <th className="px-4 py-3 text-left">ID / CIOT</th>
-                  <th className="px-4 py-3 text-left">Contratado</th>
-                  <th className="px-4 py-3 text-left">Motorista / veículo</th>
-                  <th className="px-4 py-3 text-left">Rota</th>
-                  <th className="px-4 py-3 text-left">Frete</th>
-                  <th className="px-4 py-3 text-left">Status</th>
-                  <th className="px-4 py-3 text-right">Ações</th>
+                  <th className="px-2.5 py-2 text-left">ID / CIOT</th>
+                  <th className="px-2.5 py-2 text-left">Contratado</th>
+                  <th className="px-2.5 py-2 text-left">Motorista / veículo</th>
+                  <th className="px-2.5 py-2 text-left">Rota</th>
+                  <th className="px-2.5 py-2 text-left">Frete</th>
+                  <th className="px-2.5 py-2 text-left">Status</th>
+                  <th className="px-2.5 py-2 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -267,7 +207,7 @@ export default function CiotGeradosPage() {
 
                     return (
                       <tr key={item.id} className="border-b last:border-0">
-                        <td className="px-4 py-3">
+                        <td className="px-2.5 py-2 align-middle">
                           <p className="font-semibold tabular-nums">
                             #{item.idSequencial}
                           </p>
@@ -282,7 +222,7 @@ export default function CiotGeradosPage() {
                               : "Protocolo não informado"}
                           </p>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-2.5 py-2 align-middle">
                           <p className="font-medium">
                             {item.contratadoRazaoSocial ||
                               item.contratadoNomeFantasia ||
@@ -292,20 +232,20 @@ export default function CiotGeradosPage() {
                             {item.contratadoCnpj || "CNPJ não informado"}
                           </p>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-2.5 py-2 align-middle">
                           <p>{motorista?.nome ?? "Motorista não encontrado"}</p>
                           <p className="text-xs text-muted-foreground">
                             {veiculo?.placa ?? "Placa não encontrada"}
                           </p>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-2.5 py-2 align-middle">
                           {item.origemCidade}/{item.origemUf} →{" "}
                           {item.destinoCidade}/{item.destinoUf}
                         </td>
-                        <td className="px-4 py-3 font-medium">
+                        <td className="px-2.5 py-2 align-middle font-medium">
                           {formatMoney(item.valorFrete)}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-2.5 py-2 align-middle">
                           {labels[item.status]}
                           <p className="text-xs text-muted-foreground">
                             {(item.payloadAntt as any)?.antt?.ambiente ===
@@ -317,57 +257,78 @@ export default function CiotGeradosPage() {
                                 : "Ambiente não informado"}
                           </p>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap justify-end gap-1">
+                        <td className="px-2.5 py-2 align-middle">
+                          <div className="flex items-center justify-end gap-0.5">
                             <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={busy !== null}
-                              onClick={() => void action(item, "consultar")}
-                            >
-                              Consultar ANTT
-                            </Button>
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7 shrink-0"
+                                  title="Consultar ANTT"
+                                  aria-label="Consultar ANTT"
+                                  disabled={busy !== null}
+                                  onClick={() => void action(item, "consultar")}
+                                >
+                                  <RefreshCw className="h-4 w-4" />
+                                </Button>
                             {item.status === "AUTORIZADO" && (
                               <>
                                 <Button
-                                  size="sm"
-                                  variant="outline"
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7 shrink-0"
+                                  title="Encerrar CIOT"
+                                  aria-label="Encerrar CIOT"
                                   disabled={busy !== null}
                                   onClick={() => void action(item, "encerrar")}
                                 >
-                                  Encerrar
+                                  <CircleCheck className="h-4 w-4" />
                                 </Button>
                                 <Button
-                                  size="sm"
-                                  variant="outline"
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7 shrink-0"
+                                  title="Cancelar CIOT"
+                                  aria-label="Cancelar CIOT"
                                   disabled={busy !== null}
                                   onClick={() => void action(item, "cancelar")}
                                 >
-                                  Cancelar
+                                  <Ban className="h-4 w-4 text-destructive" />
                                 </Button>
                               </>
                             )}
                             <Button
                               size="icon"
                               variant="ghost"
+                              className="h-7 w-7 shrink-0"
                               title="Visualizar"
-                              onClick={() => printCiot(item)}
+                              aria-label="Visualizar"
+                              onClick={() => {
+                                if (!abrirComprovanteCiot(item, { motorista, veiculo })) toast.error("Permita a abertura da janela de comprovante no navegador.");
+                              }}
                             >
                               <Eye className="h-4 w-4" />
                             </Button>
                             <Button
                               size="icon"
                               variant="ghost"
-                              title="Baixar"
-                              onClick={() => downloadCiot(item)}
+                              className="h-7 w-7 shrink-0"
+                              title="Salvar comprovante PDF"
+                              aria-label="Salvar comprovante PDF"
+                              onClick={() => {
+                                if (!abrirComprovanteCiot(item, { motorista, veiculo }, true)) toast.error("Permita a abertura da janela de comprovante no navegador.");
+                              }}
                             >
                               <Download className="h-4 w-4" />
                             </Button>
                             <Button
                               size="icon"
                               variant="ghost"
+                              className="h-7 w-7 shrink-0"
                               title="Imprimir"
-                              onClick={() => printCiot(item)}
+                              aria-label="Imprimir"
+                              onClick={() => {
+                                if (!abrirComprovanteCiot(item, { motorista, veiculo }, true)) toast.error("Permita a abertura da janela de comprovante no navegador.");
+                              }}
                             >
                               <Printer className="h-4 w-4" />
                             </Button>
@@ -383,8 +344,8 @@ export default function CiotGeradosPage() {
         </div>
 
         <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-3 text-sm text-muted-foreground">
-          Os comprovantes são extratos internos dos dados retornados pela ANTT.
-          Registros de homologação não têm validade operacional.
+          Os comprovantes são extratos Radasa em formato A4, disponíveis para impressão ou para salvar como PDF.
+          Registros de homologação recebem marcação de teste e não têm validade operacional.
         </div>
       </div>
     </Layout>

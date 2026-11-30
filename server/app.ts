@@ -9,6 +9,7 @@ import { notFound } from "./middlewares/not-found.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import { createRateLimiter } from "./middlewares/rate-limit.js";
 import { createMutationConcurrencyGate } from "./middlewares/concurrency-gate.js";
+import { createApiOverloadGate } from "./middlewares/api-overload-gate.js";
 import { prismaRequestContext } from "./lib/prisma.js";
 
 export function createApp() {
@@ -97,10 +98,40 @@ export function createApp() {
     limit: 120,
     standardHeaders: "draft-7",
     legacyHeaders: false,
-    skip: (req) => ["GET", "HEAD", "OPTIONS"].includes(req.method),
+    skip: (req) => ["GET", "HEAD", "OPTIONS"].includes(req.method) || (req.method === "POST" && req.path === "/auth/login"),
     message: { message: "Muitas gravações em pouco tempo. Aguarde alguns segundos e tente novamente." },
   }));
-  app.use("/api", createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 1000, standardHeaders: "draft-7", legacyHeaders: false }));
+  app.use("/api", createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 1000, standardHeaders: "draft-7", legacyHeaders: false  , skip: (req) => req.path === "/auth/login" || req.path === "/auth/me" }));
+  // RADASA_NFE_RESILIENCIA_V2: limite local com fila finita por isolate (nao substitui pooling do banco).
+
+  app.use("/api", createApiOverloadGate({
+
+    maxActive: 8,
+
+    maxQueue: 24,
+
+    maxWaitMs: 8_000,
+
+    // Auth tem prioridade; login continua com limite proprio.
+
+    skip: (req) => /^\/auth(?:\/|$)/.test(req.path) || req.method === "OPTIONS" || req.path === "/health",
+
+  }));
+
+  app.use("/api", createMutationConcurrencyGate({
+
+    maxActive: 1,
+
+    maxQueue: 8,
+
+    maxWaitMs: 12_000,
+
+    // Limita somente importacao de notas; outras rotas mantem gate anterior.
+
+    skip: (req) => !/^\/(?:manifestos|romaneios)\/[^/]+\/notas-fiscais\/importar\/?$/.test(req.path),
+
+  }));
+
   app.use("/api", createMutationConcurrencyGate({
     maxActive: 8,
     maxQueue: 40,

@@ -10,36 +10,32 @@ const shared = fs.readFileSync(path.join(root, 'shared/ciot-fracionada.ts'), 'ut
 const imported = client.split('const importFiles = async')[1]?.split('const removeCte =')[0];
 const removed = client.split('const removeCte =')[1]?.split('const goNext =')[0];
 
-test('a importação dos CT-es não preenche o contratante principal a partir do XML', () => {
-  assert.ok(imported, 'função de importação do XML deve existir');
-  assert.match(imported, /contratanteRazaoSocial:\s*current\.contratanteRazaoSocial/);
-  assert.match(imported, /contratanteCnpj:\s*current\.contratanteCnpj/);
-  assert.doesNotMatch(imported, /const contratantePrincipal\s*=|const cteContratantePrincipal\s*=/);
+test('importação sugere tomador apenas se principal estiver vazio', () => {
+  assert.match(imported, /reconciliarContratantesCte\(ctes, current\.ctes, current\)/);
+  assert.match(imported, /contratanteCnpj:\s*sugestaoXml\.contratanteCnpj/);
 });
 
-test('a importação preserva a escolha manual de carga fracionada e os demais contratantes', () => {
-  assert.match(imported, /tipoOperacao:\s*current\.tipoOperacao/);
-  assert.match(imported, /cnpjsCargaFracionada:\s*current\.cnpjsCargaFracionada/);
-  assert.doesNotMatch(imported, /outrosContratantesFracionada\s*\(/);
+test('a importação preserva dados manuais e filtra principal nos adicionais', () => {
+  assert.match(imported, /tipoOperacao:\s*sugestaoXml\.tipoOperacao/);
+  assert.match(imported, /cnpjsCargaFracionada:\s*sugestaoXml\.cnpjsCargaFracionada/);
 });
 
-test('remover CT-e não substitui nem apaga os contratantes informados', () => {
-  assert.ok(removed, 'função de remover CT-e deve existir');
-  assert.match(removed, /tipoOperacao:\s*current\.tipoOperacao/);
-  assert.match(removed, /cnpjsCargaFracionada:\s*current\.cnpjsCargaFracionada/);
-  assert.doesNotMatch(removed, /outrosContratantesFracionada\s*\(/);
+test('remoção de CT-e reconcilia sugestões, preservando adicionais manuais', () => {
+  assert.ok(removed);
+  assert.match(removed, /reconciliarContratantesCte\(ctes, current\.ctes, current\)/);
+  assert.match(removed, /cnpjsCargaFracionada:\s*sugestaoXml\.cnpjsCargaFracionada/);
 });
 
 test('o envio à ANTT usa o principal persistido no CIOT, nunca o tomador/remetente do XML como fallback', () => {
   assert.match(service, /const contractorCnpj\s*=\s*digits\(ciot\.contratanteCnpj\);/);
   assert.match(service, /CpfCnpjContratante:\s*contractorCnpj/);
-  assert.match(service, /ContratantesCargFrac:\s*documentosUnicos\(ciot\.cnpjsCargaFracionada\)/);
+  assert.match(service, /ContratantesCargFrac:\s*contratantesFracionada/);
 });
 
 test('continuam obrigatórios o contratante principal, os adicionais e a regra B119', () => {
   assert.match(client, /pendenciasContratantesFracionada\(\s*form\.contratanteCnpj/);
-  assert.match(service, /pendenciasContratantesFracionada\(contractorCnpj,\s*ciot\.cnpjsCargaFracionada\)/);
-  assert.match(shared, /outros\.includes\(principal\)/);
+  assert.match(service, /pendenciasContratantesFracionada\(\s*contractorCnpj,\s*ciot\.cnpjsCargaFracionada,?\s*\)/);
+  assert.match(shared, /filter\(\(doc\) => doc !== principal\)/);
   assert.match(shared, /outros\.length === 0/);
 });
 
@@ -50,6 +46,6 @@ test('XML continua importando CT-es e valores, sem perder a função de importar
   assert.match(imported, /valorFrete:\s*decimalInput\(resumo\.valorFrete\)/);
 });
 
-test('instruções da tela informam que contratantes devem ser digitados manualmente', () => {
-  assert.match(client, /contratantes devem ser informados manualmente/i);
+test('a tela solicita conferência manual dos tomadores sugeridos pelo XML', () => {
+  assert.match(client, /O XML sugere tomadores distintos/i);
 });

@@ -1,0 +1,41 @@
+RADASA CIOT — DESTINATARIO PREDOMINANTE V3 INTEGRADA
+
+CORRIGE o erro de dependencia da V2.1: agora V1 + V2 sao aplicadas
+EM UMA INSTALACAO UNICA, mesmo se a tela nao possuir a marca V1.
+
+O pacote foi testado em copia reconstruida do codigo anteriormente enviado,
+com preenchimento XML, impressao personalizada e backend B119.
+A versao local do usuario nao foi recebida nesta conversa apos essas
+modificacoes; por isso, incompatibilidades interrompem o instalador sem
+alterar os arquivos. Nunca desative as checagens para forcar a instalacao.
+
+PREPARACAO
+1. Feche editores que possam estar gravando CiotGerar.tsx.
+2. Baixe o ZIP para a pasta Downloads.
+3. Execute o PowerShell na raiz do projeto:
+
+  cd "C:\Users\yago\Downloads\Radasa-System-Cloudflare-v1.4"
+  Expand-Archive -LiteralPath "$env:USERPROFILE\Downloads\RADASA-CIOT-DESTINATARIO-PREDOMINANTE-V3-INTEGRADA.zip" -DestinationPath . -Force
+  node .\INSTALAR-RADASA-CIOT-DESTINATARIO-V3.mjs
+  if ($LASTEXITCODE -ne 0) { throw "NAO_PUBLICAR_CORRECAO_INCOMPLETA" }
+
+APENAS SE O TERMINAL EXIBIR:
+ RADASA_CIOT_DESTINATARIO_V3=CORRIGIDO_E_VERIFICADO
+ OU RADASA_CIOT_DESTINATARIO_V3=JA_INSTALADO
+
+  pnpm run deploy:cloudflare
+
+MODO DE OPERACAO
+- Etapas V1 e V2 sao ensaiadas em uma pasta temporaria isolada.
+- Testes do CIOT sao executados antes de gravar no projeto.
+- Atualiza apenas CiotGerar.tsx, helper compartilhado e testes CIOT.
+- Faz backup dos arquivos originais.
+- Executa pnpm run check no projeto real; em falha, desfaz a instalacao.
+- Nao acessa banco de dados, nao chama ANTT e nao publica automaticamente.
+- Nao sobrescreve CiotGerados.tsx ou ciot-comprovante.ts.
+- Reabra o rascunho, confira destinatario, rota e os contratantes reais antes de emitir.
+
+ATENCAO LEGAL: Destinatario do CT-e nao equivale necessariamente ao
+contratante juridico da operacao de transporte. Confirme antes de emitir.
+Se as distancias das rotas nao puderem ser calculadas, o sistema nao
+pode presumir qual dos CT-es e o predominante.

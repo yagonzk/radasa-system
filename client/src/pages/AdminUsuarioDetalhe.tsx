@@ -41,7 +41,7 @@ const permissionModules = [
   ["portal_motorista", "Portal do motorista"],
 ] as const;
 
-const licenseModules = ["TRANSPORTES", "AGRO"] as const;
+const licenseModules = ["TRANSPORTES", "AGRO", "PISCINAS"] as const;
 type LicenseModule = (typeof licenseModules)[number];
 type LicenseStatus = "ATIVA" | "VENCIDA" | "SUSPENSA" | "NAO_CONTRATADO" | "ILIMITADA";
 
@@ -95,7 +95,7 @@ type AccountDraft = {
 };
 
 function moduleLabel(module: LicenseModule) {
-  return module === "TRANSPORTES" ? "Transportes" : "Agro";
+  return module === "TRANSPORTES" ? "Transportes" : module === "AGRO" ? "Agro" : "Piscinas";
 }
 
 function licenseStatusLabel(status: LicenseStatus) {
