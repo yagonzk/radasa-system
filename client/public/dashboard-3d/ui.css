@@ -1,5 +1,5 @@
 @font-face{font-family:Inter;src:url('./fonts/inter.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
-:host{--brand:#0c518a;--ink:#16243b;--muted:#64748b;--line:#dfe5ed;--page:#f5f7fb;--soft:#f1f4f9;--green:#10806c;--radius:15px;color-scheme:light;font:16px/1.45 Inter,Arial,sans-serif;color:var(--ink);background:var(--page);font-synthesis:none}
+:host{--brand:#0c518a;--ink:#16243b;--muted:#64748b;--line:#dfe5ed;--page:#f5f7fb;--soft:#f1f4f9;--green:#10806c;--radius:15px;color-scheme:light;font:16px/1.45 Inter,Arial,sans-serif;color:var(--ink);background:transparent;font-synthesis:none}
 *{box-sizing:border-box}
 body{margin:0;min-width:290px}
 button,input,select{font:inherit}
@@ -344,3 +344,6 @@ dl{margin:0}
 :host(.map-expanded):before{display:none}
 .map-card.expanded{position:relative;inset:auto;z-index:auto;grid-column:1/-1;min-height:78vh}
 .map-card.expanded .stage{min-height:68vh;height:auto}
+/* O módulo ocupa a área de conteúdo do Radasa, que já tem uma barra lateral. */
+@media(max-width:1400px){.workspace-grid{grid-template-columns:minmax(0,1fr)}.operations{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:630px){.operations{grid-template-columns:minmax(0,1fr)}}

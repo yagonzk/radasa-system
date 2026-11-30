@@ -2,58 +2,14 @@ import { icon } from './icons.js';
 import { dockName, trucks } from './simulation.js';
 import { YardView } from './viewer.js';
 
-export async function mountDashboard(root) {
+export async function mountDashboard(root, onDetails) {
   const byId = id => root.getElementById(id);
   for (const node of root.querySelectorAll('[data-icon]')) node.outerHTML = icon(node.dataset.icon);
   let yard;
   let selected = -1;
   let states = trucks.map(({ x }) => ({ x, z: 2.4, a: 0, stage: 6, visible: false, plate: '' }));
   let previousData = null;
-  let detailPlate = null;
-  let returnFocus = null;
-  const overlay = byId('detail-panel');
-  const setText = (id, value) => { byId(id).textContent = value || 'Não informado'; };
-  function closeDetail() {
-    overlay.hidden = true; detailPlate = null;
-    returnFocus?.focus?.();
-  }
-  function showDetail(info, traveling) {
-    if (!info) return;
-    returnFocus = root.activeElement;
-    detailPlate = info.placa;
-    overlay.hidden = false;
-    setText('detail-heading', traveling ? 'Situação da carga' : 'Veículo na doca');
-    setText('detail-status', traveling ? 'Em viagem' : 'Carregando');
-    setText('detail-plate', info.placa);
-    setText('detail-vehicle-plate', info.placa);
-    setText('detail-model', [info.marca, info.modelo].filter(Boolean).join(' '));
-    setText('detail-vehicle-name', [info.marca, info.modelo].filter(Boolean).join(' ') || 'Caminhão de carga');
-    setText('detail-year', info.ano);
-    setText('detail-driver', info.motorista);
-    byId('detail-trip').hidden = !traveling;
-    if (traveling) {
-      setText('detail-date', info.dataManifesto ? info.dataManifesto.slice(0,10).split('-').reverse().join('/') : '');
-      setText('map-origin', info.origem);
-      setText('map-destination', info.cidade);
-      setText('detail-distance', info.distanciaKm > 0 ? info.distanciaKm.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' km' : '');
-      const stops = [info.origem, ...(info.rotas || []), info.cidade].map(value => String(value || '').trim()).filter(Boolean);
-      byId('detail-stops').replaceChildren(...stops.map((stop, index) => {
-        const item = document.createElement('li');
-        const caption = document.createElement('span');
-        const place = document.createElement('strong');
-        caption.textContent = index === 0 ? 'Origem' : index === stops.length - 1 ? 'Destino' : `Parada ${index}`;
-        place.textContent = stop;
-        item.append(caption, place);
-        return item;
-      }));
-    }
-    byId('detail-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    byId('detail-close').focus();
-  }
-  byId('detail-close').onclick = closeDetail;
-  const onEscape = event => { if (event.key === 'Escape' && !overlay.hidden) { event.stopImmediatePropagation(); closeDetail(); } };
-  document.addEventListener('keydown', onEscape, true);
-  const dispose = () => { disposed = true; cancelAnimationFrame(frameId); yard?.dispose(); document.removeEventListener('keydown', onEscape, true); };
+  const dispose = () => { disposed = true; cancelAnimationFrame(frameId); yard?.dispose(); };
   let disposed = false;
   let frameId = 0;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -67,7 +23,8 @@ export async function mountDashboard(root) {
     selected = index;
     yard?.focus(index, kind);
     highlightDock();
-    showDetail(previousData?.carregando?.[index], false);
+    const info = previousData?.carregando?.[index];
+    if (info) onDetails(info, false);
   }
   function update(data) {
     if (disposed) return;
@@ -96,11 +53,10 @@ export async function mountDashboard(root) {
       row.innerHTML = icon('truck') + '<span><strong></strong><small></small></span>';
       row.querySelector('strong').textContent = placa;
       row.querySelector('small').textContent = cidade || 'Destino não informado';
-      row.onclick = () => showDetail(traveling.find(item => item.placa === placa), true);
+      row.onclick = () => onDetails(traveling.find(item => item.placa === placa), true);
       return row;
     }));
     if (previousData && !traveling.length) byId('travel').textContent = 'Nenhum caminhão em viagem.';
-    if (detailPlate && ![...loading, ...traveling].some(item => item.placa === detailPlate)) closeDetail();
   }
   const branding = new Image();
   branding.src = new URL('./radasa-lettering.png', import.meta.url).href;
