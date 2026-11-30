@@ -66,9 +66,14 @@ const data = (input: any) => {
     createdAt: input.createdAt ? new Date(input.createdAt) : undefined,
   };
 
-  // Acerto de Viagem: origem operacional padronizada e status removido do formulÃ¡rio.
+  // Acerto de Viagem: origem padronizada e situação definida pelo formulário.
   result.cidadeOrigem = "Ipiranga do Norte, MT";
-  delete result.status;
+  if (input.situacaoAcerto) {
+    result.status = input.situacaoAcerto === "CONCLUIDO" ? "FINALIZADA" : "EM_TRANSITO";
+  } else {
+    delete result.status;
+  }
+  delete result.situacaoAcerto;
   // Controle de concorrÃªncia Ã© gerenciado exclusivamente pelo servidor.
   delete result.editVersion;
 
@@ -330,6 +335,18 @@ const viagemListInclude = {
   },
 } as const;
 export const viagensService = {
+  async alterarSituacao(id: string, situacao: "EM_ABERTO" | "CONCLUIDO", editVersion: number) {
+    const result = await prisma.viagem.updateMany({
+      where: { id, editVersion },
+      data: { status: situacao === "CONCLUIDO" ? "FINALIZADA" : "EM_TRANSITO", editVersion: { increment: 1 } },
+    });
+    if (!result.count) {
+      const exists = await prisma.viagem.findUnique({ where: { id }, select: { id: true } });
+      throw new AppError(exists ? 409 : 404, exists ? "O acerto foi alterado por outra pessoa. Atualize a página." : "Acerto não encontrado.");
+    }
+    const item = await prisma.viagem.findUnique({ where: { id }, include: viagemInclude });
+    return serialize(item);
+  },
   async list(query?: Record<string, unknown>) {
     const range = listDateRange(query);
     const rawLimit = Number(query?.limit ?? query?.take ?? 200);

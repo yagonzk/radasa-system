@@ -4,6 +4,8 @@ import { viagensController } from "../controllers/viagens.controller.js";
 import { viagemBody } from "../validators/schemas.js";
 import { interpretarManifestoViagem } from "../services/viagens-manifesto.service.js";
 import { asyncHandler } from "../utils/async-handler.js";
+import { viagensService } from "../services/viagens.service.js";
+import { z } from "zod";
 
 export const viagensRoutes = Router();
 
@@ -27,5 +29,11 @@ viagensRoutes.post("/extrato/importar", asyncHandler(viagensController.importarE
 viagensRoutes.get("/:id/despesas-extrato", asyncHandler(viagensController.despesasExtrato));
 
 viagensRoutes.get("/:id/rentabilidade", asyncHandler(viagensController.rentabilidade));
+
+viagensRoutes.patch("/:id/situacao", asyncHandler(async (req, res) => {
+  const body = z.object({ situacaoAcerto: z.enum(["EM_ABERTO", "CONCLUIDO"]), editVersion: z.number().int().min(1) }).parse(req.body);
+  const id = String(Array.isArray(req.params.id) ? req.params.id[0] : req.params.id);
+  res.json(await viagensService.alterarSituacao(id, body.situacaoAcerto, body.editVersion));
+}));
 
 viagensRoutes.use(crudRoutes(viagensController, viagemBody));

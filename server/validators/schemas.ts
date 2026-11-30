@@ -240,6 +240,7 @@ export const veiculoBody = z.object({
   createdAt: z.string().optional(),
 });
 export const viagemBody = z.object({
+  situacaoAcerto: z.enum(["EM_ABERTO", "CONCLUIDO"]).optional(),
   id: id.optional(), codigo: z.string().trim().max(30).optional().nullable(), editVersion: z.coerce.number().int().min(1).optional(),
   status: z.enum(["PLANEJADA","CARREGANDO","EM_TRANSITO","ENTREGUE","FINALIZADA","CANCELADA"]).optional().default("PLANEJADA"),
   placa: text(20), motoristaId: id, valorFrete: money,

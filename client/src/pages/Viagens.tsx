@@ -29,6 +29,12 @@ import { toast } from "sonner";
 
 
 
+function situacaoDoAcerto(status: Viagem["status"]) {
+  if (status === "FINALIZADA" || status === "ENTREGUE") return "CONCLUIDO";
+  if (status === "EM_TRANSITO") return "EM_ABERTO";
+  return "";
+}
+
 type ViagemFilterKey =
   | "data"
   | "placa"
@@ -383,6 +389,8 @@ export default function Viagens() {
 
   // Form state
   const [placa, setPlaca] = useState("");
+  const [situacaoAcerto, setSituacaoAcerto] = useState("CONCLUIDO");
+  const [savingSituacao, setSavingSituacao] = useState(false);
   const [motoristaId, setMotoristaId] = useState("");
   const [valorFrete, setValorFrete] = useState("");
   const [dataManifesto, setDataManifesto] = useState("");
@@ -669,6 +677,7 @@ export default function Viagens() {
       valorRegistrado: v.valorComissao,
     })));
     setPlaca(v.placa);
+    setSituacaoAcerto(situacaoDoAcerto(v.status));
     setMotoristaId(v.motoristaId);
     setValorFrete(String(v.valorFrete));
     setDataManifesto(v.dataManifesto);
@@ -700,6 +709,7 @@ export default function Viagens() {
   const resetForm = () => {
     setAtualizarComissaoDesteAcerto(false);
     setPlaca("");
+    setSituacaoAcerto("CONCLUIDO");
     setMotoristaId("");
     setValorFrete("");
     setDataManifesto("");
@@ -834,8 +844,28 @@ export default function Viagens() {
     return () => window.clearTimeout(timer);
   }, [formOpen, rotas, cidadeEntrega, editingViagem]);
 
+  const changeSituacao = async (next: string) => {
+    if (savingSituacao || saving) return;
+    if (!editingViagem) { setSituacaoAcerto(next); return; }
+    if (next === situacaoAcerto) return;
+    setSavingSituacao(true);
+    try {
+      const response = await api.patch<Viagem>(`/viagens/${encodeURIComponent(editingViagem.id)}/situacao`, {
+        situacaoAcerto: next, editVersion: editingViagem.editVersion,
+      });
+      setEditingViagem(response.data);
+      setSituacaoAcerto(situacaoDoAcerto(response.data.status));
+      toast.success("Situação do acerto salva.");
+      try { await loadRange(columnFilters.dataInicio, columnFilters.dataFim); }
+      catch { toast.warning("Situação salva, mas a lista não foi atualizada. Recarregue a página."); }
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "Não foi possível salvar a situação. Tente novamente.");
+      try { await loadRange(columnFilters.dataInicio, columnFilters.dataFim); } catch { /* preserve error */ }
+    } finally { setSavingSituacao(false); }
+  };
+
   const handleSave = async () => {
-    if (saving) return;
+    if (saving || savingSituacao) return;
     if (!motoristaId) {
       toast.error("Selecione um motorista.");
       return;
@@ -855,6 +885,9 @@ export default function Viagens() {
 
     const data = {
       ...(editingViagem ? { editVersion: editingViagem.editVersion } : {}),
+      ...(situacaoAcerto && (!editingViagem || situacaoAcerto !== situacaoDoAcerto(editingViagem.status))
+        ? { situacaoAcerto }
+        : {}),
       placa,
       motoristaId,
       valorFrete: parseFloat(valorFrete) || 0,
@@ -1215,6 +1248,11 @@ export default function Viagens() {
                         </td>
                         <td className="px-4 py-3 font-mono font-semibold text-card-foreground">
                           {v.placa}
+                          <span className="block font-sans text-xs font-normal text-muted-foreground">
+                            {situacaoDoAcerto(v.status) === "CONCLUIDO" ? "Concluído" :
+                              situacaoDoAcerto(v.status) === "EM_ABERTO" ? "Em aberto" :
+                              v.status === "CANCELADA" ? "Cancelado" : "Sem classificação"}
+                          </span>
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {motorista?.nome || "—"}
@@ -1319,6 +1357,18 @@ export default function Viagens() {
                 </div>
               </div>
             )}
+            <div className="space-y-1.5">
+              <Label htmlFor="situacao-acerto">Situação do acerto</Label>
+              <Select value={situacaoAcerto} onValueChange={(value) => void changeSituacao(value)} disabled={savingSituacao || saving}>
+                <SelectTrigger id="situacao-acerto">
+                  <SelectValue placeholder="Selecione a situação" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="EM_ABERTO">Em aberto</SelectItem>
+                  <SelectItem value="CONCLUIDO">Concluído</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <Label className="text-sm font-medium">Placa</Label>
@@ -1683,7 +1733,7 @@ export default function Viagens() {
             <Button type="button" variant="outline" onClick={() => setFormOpen(false)} disabled={saving}>
               Cancelar
             </Button>
-            <Button type="button" onClick={handleSave} disabled={saving}>
+            <Button type="button" onClick={handleSave} disabled={saving || savingSituacao}>
               {saving
                 ? "Salvando..."
                 : editingViagem
