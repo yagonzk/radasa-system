@@ -256,3 +256,44 @@ dl{margin:0}
 .operations .aside-heading h2{display:flex;align-items:center;gap:7px}
 .operations .aside-heading h2>.icon{color:var(--brand)}
 .dock-note{padding:0 10px 10px;color:var(--muted);font-size:.7rem}
+/* Vehicle and cargo detail drawer */
+.detail-overlay[hidden],.detail-trip[hidden]{display:none!important}
+.detail-overlay{position:fixed;inset:0;z-index:120;display:flex;justify-content:flex-end;font-family:Inter,Arial,sans-serif}
+.detail-backdrop{position:absolute;inset:0;background:#0d2039a6;cursor:default}
+.detail-drawer{position:relative;z-index:1;width:min(650px,100%);height:100%;overflow-y:auto;background:#f5f7fb;box-shadow:-18px 0 65px #1128422d;animation:detail-in .24s ease-out}
+@keyframes detail-in{from{transform:translateX(36px);opacity:.7}to{transform:translateX(0);opacity:1}}
+.detail-header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 26px;background:#fff;border-bottom:1px solid #dfe6ef}
+.detail-eyebrow{display:block;color:#2b6cb1;font-size:.66rem;font-weight:750;letter-spacing:.14em}
+.detail-header h2{font-size:1.34rem;margin-top:4px}
+.detail-close{width:34px;height:34px;display:grid;place-items:center;border:1px solid #d9e2ec;border-radius:9px;color:#4b5e75;font-size:1.65rem;line-height:1}
+.detail-close:hover{background:#eff4fb}
+.detail-content{padding:22px 26px 30px;display:grid;gap:18px}
+.detail-hero{position:relative;overflow:hidden;background:linear-gradient(150deg,#e8f3fc 2%,#d9e8f6 56%,#f3f7fb 100%);border:1px solid #caddec;border-radius:18px;padding:19px 22px 8px}
+.detail-hero:before{content:"";position:absolute;inset:auto 0 12px;height:1px;background:#a9bfd5}
+.detail-hero-top{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.detail-hero-top strong{font-size:1.05rem;color:#193858}
+.detail-status{display:inline-block;border-radius:20px;background:#fff;border:1px solid #b9d6eb;padding:5px 10px;font-size:.73rem;font-weight:750;color:#17669a}
+.detail-truck{position:relative;display:block;width:100%;height:auto;max-height:230px;margin:4px auto -4px;filter:drop-shadow(0 10px 9px #183d6027)}
+.detail-vehicle-name{position:relative;margin:1px 0 9px;color:#55718c;font-size:.78rem;font-weight:600}
+.detail-section{background:#fff;border:1px solid #dce5ee;border-radius:15px;padding:19px 20px}
+.detail-section h3{margin:0 0 15px;color:#1a314e;font-size:1.05rem}
+.detail-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.detail-section-head span{font-size:.69rem;color:#708197;text-align:right}
+.detail-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
+.detail-facts div{min-width:0;border-top:1px solid #e7edf3;padding-top:10px}
+.detail-facts span,.detail-facts strong{display:block}
+.detail-facts span{color:#718096;font-size:.72rem}
+.detail-facts strong{margin-top:4px;overflow-wrap:anywhere;color:#233b57;font-size:.88rem}
+.detail-stops{list-style:none;margin:18px 0 0;padding:0 0 0 18px;border-left:2px solid #c8d9ed}
+.detail-stops li{position:relative;padding:0 0 20px 20px;min-height:47px}
+.detail-stops li:last-child{padding-bottom:0}
+.detail-stops li:before{content:"";position:absolute;left:-25px;top:3px;width:11px;height:11px;border-radius:50%;background:#fff;border:3px solid #3172c4}
+.detail-stops li:last-child:before{border-color:#19a37e}
+.detail-stops span,.detail-stops strong{display:block}
+.detail-stops span{color:#718096;font-size:.68rem;font-weight:650;text-transform:uppercase;letter-spacing:.07em}
+.detail-stops strong{margin-top:3px;color:#243e5c;font-size:.88rem}
+.travel-row{width:100%;text-align:left;cursor:pointer;background:transparent}
+.travel-row:hover,.travel-row:focus-visible{background:#f1f6fd}
+.operations .dock-row:disabled{cursor:default;opacity:.76}
+@media(max-width:630px){.detail-header{padding:16px}.detail-content{padding:16px;gap:12px}.detail-section{padding:15px}.detail-facts{gap:10px}.detail-hero{padding:14px 14px 5px}}
+@media(prefers-reduced-motion:reduce){.detail-drawer{animation:none}}
