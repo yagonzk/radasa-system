@@ -297,3 +297,21 @@ dl{margin:0}
 .operations .dock-row:disabled{cursor:default;opacity:.76}
 @media(max-width:630px){.detail-header{padding:16px}.detail-content{padding:16px;gap:12px}.detail-section{padding:15px}.detail-facts{gap:10px}.detail-hero{padding:14px 14px 5px}}
 @media(prefers-reduced-motion:reduce){.detail-drawer{animation:none}}
+/* Larger product-photo layout inspired by the supplied vehicle dashboard */
+.detail-drawer{width:min(930px,100%);background:#f8fafc}
+.detail-header{padding:20px 32px}
+.detail-content{padding:26px 32px 36px;gap:20px}
+.detail-hero{min-height:340px;display:flex;flex-direction:column;padding:22px 27px 16px;background:linear-gradient(140deg,#f3f7fb 0%,#e8f0f7 100%);border-color:#d8e3ed}
+.detail-hero:before{inset:auto 26px 54px;height:1px;background:#cfdeea}
+.detail-hero-top{font-size:1.05rem}
+.detail-hero-top strong{font-size:1.12rem;letter-spacing:.04em}
+.detail-vehicle-photo{min-height:218px;flex:1;display:grid;place-items:center;overflow:hidden;padding:3px 10px 0}
+.detail-vehicle-photo img{display:block;max-width:100%;width:min(750px,95%);max-height:252px;object-fit:contain;filter:drop-shadow(0 15px 12px #15365330)}
+.detail-hero-caption{position:relative;z-index:1;display:flex;align-items:end;justify-content:space-between;gap:10px;padding-top:12px}
+.detail-hero-caption small{font-size:.68rem;color:#7c8ca0;text-align:right}
+.detail-vehicle-name{margin:0;color:#35516e;font-size:.86rem;font-weight:680}
+.detail-section{border-radius:14px;padding:22px 24px;box-shadow:0 4px 20px #1e395008}
+.detail-section h3{font-size:1.06rem}
+.detail-facts{gap:18px 26px}
+.detail-stops{margin-top:24px}
+@media(max-width:630px){.detail-header{padding:16px}.detail-content{padding:14px;gap:12px}.detail-hero{min-height:260px;padding:16px 16px 12px}.detail-hero:before{inset:auto 16px 53px}.detail-vehicle-photo{min-height:160px}.detail-vehicle-photo img{max-height:180px;width:100%}.detail-hero-caption{align-items:start;flex-direction:column;gap:4px}.detail-hero-caption small{text-align:left}.detail-section{padding:16px}}
