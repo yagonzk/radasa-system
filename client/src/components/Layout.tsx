@@ -143,7 +143,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             )}
           >
             <Box className={cn("h-[18px] w-[18px]", location === "/teste" && "text-primary")} />
-            Teste
+            Dashboard 3D
             {location === "/teste" && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
           </Link>}
 
