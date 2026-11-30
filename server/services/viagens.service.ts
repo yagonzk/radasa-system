@@ -69,7 +69,7 @@ const data = (input: any) => {
   // Acerto de Viagem: origem padronizada e situação definida pelo formulário.
   result.cidadeOrigem = "Ipiranga do Norte, MT";
   if (input.situacaoAcerto) {
-    result.status = input.situacaoAcerto === "CONCLUIDO" ? "FINALIZADA" : "EM_TRANSITO";
+    result.status = input.situacaoAcerto === "CONCLUIDO" ? "CONCLUIDA" : "EM_TRANSITO";
   } else {
     delete result.status;
   }
@@ -338,7 +338,7 @@ export const viagensService = {
   async alterarSituacao(id: string, situacao: "EM_ABERTO" | "CONCLUIDO", editVersion: number) {
     const result = await prisma.viagem.updateMany({
       where: { id, editVersion },
-      data: { status: situacao === "CONCLUIDO" ? "FINALIZADA" : "EM_TRANSITO", editVersion: { increment: 1 } },
+      data: { status: situacao === "CONCLUIDO" ? "CONCLUIDA" : "EM_TRANSITO", editVersion: { increment: 1 } },
     });
     if (!result.count) {
       const exists = await prisma.viagem.findUnique({ where: { id }, select: { id: true } });
@@ -463,7 +463,7 @@ export const viagensService = {
 
       const sit = ["CARREGANDO", "EM_TRANSITO"].includes(updatedItem.status)
         ? "EM_VIAGEM"
-        : ["ENTREGUE", "FINALIZADA", "CANCELADA"].includes(updatedItem.status)
+        : ["ENTREGUE", "CONCLUIDA", "CANCELADA"].includes(updatedItem.status)
           ? "DISPONIVEL"
           : null;
       if (sit) {

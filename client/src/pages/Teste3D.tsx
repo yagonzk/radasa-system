@@ -24,7 +24,7 @@ function latestByPlate(viagens: Viagem[]): PatioData {
     (b.dataManifesto || '').localeCompare(a.dataManifesto || '') ||
     (b.createdAt || '').localeCompare(a.createdAt || '') || b.id.localeCompare(a.id));
   return {
-    carregando: sorted.filter(v => v.status === 'FINALIZADA' || v.status === 'ENTREGUE').map(v => ({ placa: v.placa })),
+    carregando: sorted.filter(v => v.status === 'CONCLUIDA' || v.status === 'ENTREGUE').map(v => ({ placa: v.placa })),
     emViagem: sorted.filter(v => v.status === 'EM_TRANSITO').map(v => ({ placa: v.placa, cidade: v.cidadeEntrega || '' })),
   };
 }

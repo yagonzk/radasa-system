@@ -242,7 +242,7 @@ export const veiculoBody = z.object({
 export const viagemBody = z.object({
   situacaoAcerto: z.enum(["EM_ABERTO", "CONCLUIDO"]).optional(),
   id: id.optional(), codigo: z.string().trim().max(30).optional().nullable(), editVersion: z.coerce.number().int().min(1).optional(),
-  status: z.enum(["PLANEJADA","CARREGANDO","EM_TRANSITO","ENTREGUE","FINALIZADA","CANCELADA"]).optional().default("PLANEJADA"),
+  status: z.enum(["PLANEJADA","CARREGANDO","EM_TRANSITO","ENTREGUE","CONCLUIDA","CANCELADA"]).optional().default("PLANEJADA"),
   placa: text(20), motoristaId: id, valorFrete: money,
   dataManifesto: dateOnly, cidadeOrigem: z.string().trim().max(160).optional().default(""), cidadeEntrega: text(), rotas: z.array(text()).default([]),
   distanciaKm: money, kmSaida: z.coerce.number().finite().min(0).optional().nullable(), kmChegada: z.coerce.number().finite().min(0).optional().nullable(),

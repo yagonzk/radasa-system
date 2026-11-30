@@ -30,7 +30,7 @@ import { toast } from "sonner";
 
 
 function situacaoDoAcerto(status: Viagem["status"]) {
-  if (status === "FINALIZADA" || status === "ENTREGUE") return "CONCLUIDO";
+  if (status === "CONCLUIDA" || status === "ENTREGUE") return "CONCLUIDO";
   if (status === "EM_TRANSITO") return "EM_ABERTO";
   return "";
 }
