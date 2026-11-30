@@ -315,3 +315,32 @@ dl{margin:0}
 .detail-facts{gap:18px 26px}
 .detail-stops{margin-top:24px}
 @media(max-width:630px){.detail-header{padding:16px}.detail-content{padding:14px;gap:12px}.detail-hero{min-height:260px;padding:16px 16px 12px}.detail-hero:before{inset:auto 16px 53px}.detail-vehicle-photo{min-height:160px}.detail-vehicle-photo img{max-height:180px;width:100%}.detail-hero-caption{align-items:start;flex-direction:column;gap:4px}.detail-hero-caption small{text-align:left}.detail-section{padding:16px}}
+/* Details are part of the dashboard's document flow, never a clipped popup. */
+.detail-overlay{position:relative;inset:auto;display:block;z-index:auto;margin:20px 0 0;font-family:Inter,Arial,sans-serif}
+.detail-overlay[hidden]{display:none!important}
+.detail-drawer{width:100%;height:auto;overflow:visible;box-shadow:0 5px 28px #162d4910;border:1px solid #dce5ee;border-radius:18px;animation:none}
+.detail-header{position:relative;top:auto;border-radius:18px 18px 0 0}
+.detail-content{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(300px,.88fr);align-items:start;gap:18px}
+.detail-hero{grid-column:1/-1;min-height:290px}
+.detail-vehicle-photo{min-height:180px}
+.detail-vehicle-photo img{max-height:235px}
+.detail-section{min-height:100%}
+.detail-section-head{display:block}
+.detail-section-head span{display:block;text-align:left;margin:-8px 0 10px}
+.route-map{position:relative;overflow:hidden;height:230px;border-radius:12px;border:1px solid #dce6ef;background:#edf2f6}
+.route-map-svg{width:100%;height:100%;display:block}
+.route-map-pin{position:absolute;max-width:40%;border-radius:9px;background:#fff;box-shadow:0 3px 12px #1a426435;padding:6px 9px;line-height:1.2}
+.route-map-pin span,.route-map-pin strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.route-map-pin span{font-size:.61rem;color:#74869a;text-transform:uppercase;letter-spacing:.05em}
+.route-map-pin strong{font-size:.74rem;color:#1d3858;margin-top:3px}
+.route-map-pin.origin{left:8%;bottom:9%}.route-map-pin.destination{right:6%;top:9%}
+.route-map-caption{font-size:.68rem;color:#72849a;margin:8px 0 0}
+.detail-stops{margin-top:17px}
+.travel-row{border-radius:7px}
+@media(max-width:850px){.detail-content{grid-template-columns:1fr}.detail-hero{grid-column:auto}.detail-section{min-height:0}}
+@media(max-width:630px){.detail-overlay{margin:12px 0}.detail-drawer{border-radius:12px}.detail-header{border-radius:12px 12px 0 0}.route-map{height:190px}}
+/* Camera expansion remains inside the page instead of escaping the app layout. */
+:host(.map-expanded){overflow:visible}
+:host(.map-expanded):before{display:none}
+.map-card.expanded{position:relative;inset:auto;z-index:auto;grid-column:1/-1;min-height:78vh}
+.map-card.expanded .stage{min-height:68vh;height:auto}

@@ -11,7 +11,7 @@ export async function mountDashboard(root) {
   let previousData = null;
   let detailPlate = null;
   let returnFocus = null;
-  const overlay = byId('detail-overlay');
+  const overlay = byId('detail-panel');
   const setText = (id, value) => { byId(id).textContent = value || 'Não informado'; };
   function closeDetail() {
     overlay.hidden = true; detailPlate = null;
@@ -33,6 +33,8 @@ export async function mountDashboard(root) {
     byId('detail-trip').hidden = !traveling;
     if (traveling) {
       setText('detail-date', info.dataManifesto ? info.dataManifesto.slice(0,10).split('-').reverse().join('/') : '');
+      setText('map-origin', info.origem);
+      setText('map-destination', info.cidade);
       setText('detail-distance', info.distanciaKm > 0 ? info.distanciaKm.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' km' : '');
       const stops = [info.origem, ...(info.rotas || []), info.cidade].map(value => String(value || '').trim()).filter(Boolean);
       byId('detail-stops').replaceChildren(...stops.map((stop, index) => {
@@ -45,10 +47,10 @@ export async function mountDashboard(root) {
         return item;
       }));
     }
+    byId('detail-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
     byId('detail-close').focus();
   }
   byId('detail-close').onclick = closeDetail;
-  byId('detail-backdrop').onclick = closeDetail;
   const onEscape = event => { if (event.key === 'Escape' && !overlay.hidden) { event.stopImmediatePropagation(); closeDetail(); } };
   document.addEventListener('keydown', onEscape, true);
   const dispose = () => { disposed = true; cancelAnimationFrame(frameId); yard?.dispose(); document.removeEventListener('keydown', onEscape, true); };
