@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Redirect } from 'wouter';
 import Layout from '@/components/Layout';
 import { useAuth } from '@/contexts/AuthContext';
 import { hasModuleAccess } from '@/lib/module-access';
 import { useViagens, useVeiculos, useMotoristas, type Viagem, type Veiculo, type Motorista } from '@/lib/store';
 import { dashboardTemplate } from './dashboard3d-template';
+import { mountDashboard } from '@/components/dashboard3d/app.js';
+import dashboardCss from '@/components/dashboard3d/ui.css?inline';
+import fontUrl from '@/components/dashboard3d/fonts/inter.woff2?url';
+import truckUrl from '@/components/dashboard3d/iveco-tector-hero.png';
 
 type VehicleInfo = { placa: string; modelo: string; marca: string; ano: string; motorista: string };
 type LoadingInfo = VehicleInfo;
@@ -46,35 +51,40 @@ function latestByPlate(viagens: Viagem[], veiculos: Veiculo[], motoristas: Motor
   };
 }
 
-function Dashboard3D() {
-  const { items: viagens } = useViagens();
-  const { items: veiculos } = useVeiculos();
-  const { items: motoristas } = useMotoristas();
-  const host = useRef<HTMLDivElement>(null);
+const dashboardMarkup = dashboardTemplate.replace('/dashboard-3d/iveco-tector-hero.png', truckUrl);
+const localDashboardCss = dashboardCss.replace('__RADASA_FONT_URL__', fontUrl);
+
+function DashboardContent({ root, data }: { root: ShadowRoot; data: PatioData }) {
   const instance = useRef<DashboardInstance | null>(null);
-  const data = useMemo(() => latestByPlate(viagens, veiculos, motoristas), [viagens, veiculos, motoristas]);
   const dataRef = useRef(data);
   dataRef.current = data;
   useEffect(() => {
-    const element = host.current;
-    if (!element) return;
-    const root = element.shadowRoot ?? element.attachShadow({ mode: 'open' });
-    root.innerHTML = '<link rel="stylesheet" href="/dashboard-3d/ui.css">' + dashboardTemplate;
     let cancelled = false;
-    const moduleUrl = '/dashboard-3d/app.js';
-    void import(/* @vite-ignore */ moduleUrl).then(async module => {
-      const mounted: DashboardInstance = await module.mountDashboard(root);
+    void mountDashboard(root).then((mounted: DashboardInstance) => {
       if (cancelled) mounted.dispose();
       else { instance.current = mounted; mounted.update(dataRef.current); }
-    }).catch(error => {
-      console.error('Falha ao carregar Dashboard 3D', error);
+    }).catch((error: unknown) => {
+      console.error('Falha ao iniciar Dashboard 3D', error);
       const status = root.getElementById('data-status');
       if (status) status.textContent = 'Não foi possível iniciar o Dashboard 3D.';
     });
     return () => { cancelled = true; instance.current?.dispose(); instance.current = null; };
-  }, []);
+  }, [root]);
   useEffect(() => { instance.current?.update(data); }, [data]);
-  return <div ref={host} className="block w-full min-w-0" />;
+  return <><style>{localDashboardCss}</style><div dangerouslySetInnerHTML={{ __html: dashboardMarkup }} /></>;
+}
+
+function Dashboard3D() {
+  const { items: viagens } = useViagens();
+  const { items: veiculos } = useVeiculos();
+  const { items: motoristas } = useMotoristas();
+  const data = useMemo(() => latestByPlate(viagens, veiculos, motoristas), [viagens, veiculos, motoristas]);
+  const host = useRef<HTMLDivElement>(null);
+  const [root, setRoot] = useState<ShadowRoot | null>(null);
+  useLayoutEffect(() => {
+    if (host.current) setRoot(host.current.shadowRoot ?? host.current.attachShadow({ mode: 'open' }));
+  }, []);
+  return <div ref={host} className="block w-full min-w-0">{root && createPortal(<DashboardContent root={root} data={data} />, root)}</div>;
 }
 
 export default function Teste3D() {
