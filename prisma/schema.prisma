@@ -1965,5 +1965,8 @@ model IcmsGuia {
 
   @@index([vencimento])
   @@index([pago])
+  comprovanteNome     String?
+  comprovantePdfUrl   String? @db.Text
+  comprovanteEm       DateTime?
   @@map("icms_guias")
 }

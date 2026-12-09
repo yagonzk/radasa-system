@@ -7,8 +7,10 @@ import { asyncHandler } from "../utils/async-handler.js";
 import { requestParam } from "../utils/request-param.js";
 import { normalizeBarcode, validDate, paymentChange } from "../../shared/icms.js";
 
+import { isReceiptPdf } from "../../shared/icms-comprovante.js";
+
 export const icmsRoutes = Router();
-const metadata = { id:true, codigoBarras:true, contribuinte:true, destinatario:true, referencia:true, periodo:true, vencimento:true, codigoReceita:true, documentos:true, valorCentavos:true, arquivoNome:true, pago:true, pagoEm:true, pagoPor:true, createdAt:true, updatedAt:true } as const;
+const metadata = { id:true, codigoBarras:true, contribuinte:true, destinatario:true, referencia:true, periodo:true, vencimento:true, codigoReceita:true, documentos:true, valorCentavos:true, arquivoNome:true, comprovanteNome:true, comprovanteEm:true, pago:true, pagoEm:true, pagoPor:true, createdAt:true, updatedAt:true } as const;
 const fields = z.object({
   codigoBarras: z.string().max(100).transform(normalizeBarcode).refine(v => !!v, "Código de barras inválido"),
   contribuinte: z.string().trim().min(1).max(300),
@@ -68,4 +70,24 @@ icmsRoutes.patch("/:id/pagamento", asyncHandler(async(req,res)=>{
   const result=await prisma.icmsGuia.findUnique({where:{id},select:metadata});
   if(!result) throw new AppError(404,"Guia não encontrada.");
   res.json(result);
+}));
+
+// O comprovante é independente da guia original e da situação de pagamento.
+icmsRoutes.put("/:id/comprovante", asyncHandler(async(req,res)=>{
+  const {arquivoNome,pdfUrl}=z.object({arquivoNome:fields.shape.arquivoNome,pdfUrl:fields.shape.pdfUrl}).strict().parse(req.body);
+  const bytes=Buffer.from(pdfUrl.slice("data:application/pdf;base64,".length),"base64");
+  if(!isReceiptPdf(arquivoNome,bytes)) throw new AppError(400,"Envie um comprovante PDF de até 5 MB.");
+  const id=requestParam(req.params.id);
+  const result=await prisma.icmsGuia.updateMany({where:{id},data:{comprovanteNome:arquivoNome,comprovantePdfUrl:pdfUrl,comprovanteEm:new Date()}});
+  if(!result.count) throw new AppError(404,"Guia não encontrada.");
+  const guia=await prisma.icmsGuia.findUnique({where:{id},select:metadata});
+  if(!guia) throw new AppError(404,"Guia não encontrada.");
+  res.json(guia);
+}));
+
+icmsRoutes.get("/:id/comprovante", asyncHandler(async(req,res)=>{
+  const guia=await prisma.icmsGuia.findUnique({where:{id:requestParam(req.params.id)},select:{comprovanteNome:true,comprovantePdfUrl:true}});
+  if(!guia?.comprovantePdfUrl || !guia.comprovanteNome) throw new AppError(404,"Comprovante não encontrado.");
+  res.setHeader("Cache-Control","no-store");
+  res.json({arquivoNome:guia.comprovanteNome,pdfUrl:guia.comprovantePdfUrl});
 }));

@@ -1,0 +1,21 @@
+Atualização para quem já instalou o ICMS original.
+Extraia na raiz do Radasa System, substituindo somente os arquivos ICMS deste ZIP.
+
+node INSTALAR-ICMS-COMPROVANTE.mjs
+pnpm exec tsx --test tests/icms.test.mjs tests/icms-comprovante.test.mjs
+pnpm run check
+pnpm run build:cloudflare
+
+Confira a conexão com o Neon e faça backup antes de executar:
+pnpm run db:deploy
+
+A nova migration adiciona três colunas opcionais. Não modifica a migration antiga nem apaga guias existentes.
+
+Depois de validar:
+git add client/src/pages/ICMS.tsx server/routes/icms.routes.ts shared/icms-comprovante.ts prisma/schema.prisma prisma/migrations/20261209150000_add_icms_comprovante tests/icms-comprovante.test.mjs INSTALAR-ICMS-COMPROVANTE.mjs INSTRUCOES-ICMS-COMPROVANTE.txt
+git commit -m "Adiciona comprovante e baixa de ICMS no popup"
+git push origin HEAD
+pnpm run deploy:cloudflare
+
+O comprovante PDF de até 5 MB é independente do status e da guia original. Anexar não altera a situação. Reabrir como não pago não apaga o arquivo. Substituir troca somente o comprovante desta guia. O perfil VISUALIZACAO pode consultar e baixar, mas não pode alterar ou anexar.
+Validação local: testes de lógica e sintaxe; instalação do schema testada duas vezes. Build completo, navegador e banco de produção não executados neste ambiente.
