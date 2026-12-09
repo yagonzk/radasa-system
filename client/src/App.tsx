@@ -23,6 +23,7 @@ const Pedagios = lazy(() => import("./pages/Pedagios"));
 const Viagens = lazy(() => import("./pages/Viagens"));
 const Fechamentos = lazy(() => import("./pages/Fechamentos"));
 const Romaneios = lazy(() => import("./pages/Romaneios"));
+const ICMS = lazy(() => import("./pages/ICMS"));
 const Perfil = lazy(() => import("./pages/Perfil"));
 const Logs = lazy(() => import("./pages/Logs"));
 const Abastecimentos = lazy(() => import("./pages/Abastecimentos"));
@@ -73,6 +74,7 @@ function TmsRoutes() {
         <Route path="/cadastros/:tab" component={Cadastros} />
         <Route path="/pedagios" component={Pedagios} />
         <Route path="/viagens" component={Viagens} />
+        <Route path="/icms" component={ICMS} />
         <Route path="/romaneios" component={Romaneios} />
         <Route path="/fiscal" component={Fiscal} />
         <Route path="/financeiro" component={Financeiro} />
@@ -129,7 +131,7 @@ function CoreRoutes() {
 
 // Compatibilidade com links antigos, favoritos e notificações já enviados.
 const LEGACY_TMS_SECTIONS = new Set([
-  "teste", "demandas", "alertas", "cadastros", "pedagios", "viagens", "romaneios", "manifestos",
+  "teste", "demandas", "alertas", "cadastros", "pedagios", "viagens", "icms", "romaneios", "manifestos",
   "fiscal", "financeiro", "manutencao", "bi", "holerite", "fechamentos",
   "abastecimentos", "ciot", "pneus", "estoque",
 ]);

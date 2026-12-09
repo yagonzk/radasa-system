@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseIcms, normalizeBarcode, validDate, paymentChange } from '../shared/icms.ts';
+const code='85870000008805901232026103115120000000000001';
+const via=`01 - NOME DO CONTRIBUINTE\nEMPRESA EXEMPLO LTDA\n05 - CNPJ OU CPF\n12.345.678/0001-90\n21 - PERÍODO REF.\n10/2026\nNome Destinatário: CLIENTE EXEMPLO LTDA\nNFE ou CTE: 000014419, 000014425,\n000014424.\nSenhor Contribuinte: texto\n22 - DATA VENCTO.\n31/10/2026\n23 - INF. COMPLEMENTARES\n033/00.000.001-99\n25 - CÓDIGO\n1512\nTOTAL A RECOLHER 31 - VALOR\n880,59\n${code}`;
+test('duas vias formam uma guia, com o valor total e todos os documentos',()=>{const p=parseIcms(via+'\n'+via);assert.equal(p.valor,'880,59');assert.equal(p.codigoBarras,code);assert.equal(p.contribuinte,'EMPRESA EXEMPLO LTDA');assert.equal(p.destinatario,'CLIENTE EXEMPLO LTDA');assert.equal(p.vencimento,'2026-10-31');assert.equal(p.referencia,'033/00.000.001-99');assert.equal(p.documentos,'000014419, 000014425, 000014424');assert.equal(p.codigoReceita,'1512');});
+test('normaliza linha digitável e código de barras para a mesma chave',()=>assert.equal(normalizeBarcode([0,11,22,33].map(i=>code.slice(i,i+11)+'-0').join(' ')),code));
+test('não aceita datas inexistentes',()=>assert.equal(validDate('2026-02-30'),false));
+test('baixa registra autor e data; reabertura limpa a baixa',()=>{const now=new Date('2026-12-09T12:00:00Z');assert.deepEqual(paymentChange(true,'u1',now),{pago:true,pagoEm:now,pagoPor:'u1'});assert.deepEqual(paymentChange(false,'u1',now),{pago:false,pagoEm:null,pagoPor:null});});
+test('arquivo sem guia não inventa total ou data',()=>{const p=parseIcms('Texto qualquer');assert.equal(p.valor,'');assert.equal(p.vencimento,'');assert.equal(p.codigoBarras,'');});
+test('não aceita códigos diferentes no mesmo PDF',()=>assert.throws(()=>parseIcms(via+'\n'+code.replace(/1$/,'2')),/mais de uma guia/i));

@@ -1,0 +1,24 @@
+RADASA SYSTEM | ICMS
+
+1. Extraia o ZIP na raiz do projeto (onde fica package.json).
+2. node INSTALAR-ICMS.mjs
+3. pnpm exec tsx --test tests/icms.test.mjs
+4. pnpm run check
+5. pnpm run build:cloudflare
+6. Confira DATABASE_URL apontando para o Neon correto e revise as migrations pendentes:
+   pnpm exec prisma migrate status
+7. Após verificar a base e o build: pnpm run db:deploy
+8. Faça o commit dos arquivos do ICMS e publique seguindo o fluxo habitual.
+
+O instalador faz inserções pontuais em App.tsx, Layout.tsx, rotas, permissões e schema.prisma.
+Não substitui os arquivos completos de abas existentes. Se uma âncora estiver diferente,
+interrompe antes de escrever os arquivos existentes. Não executa deploy nem modifica o banco.
+A migration cria somente a nova tabela ICMS, sem alterar registros existentes.
+Acesso: ADMIN e perfis com permissão fiscal conforme a regra já usada pelo Radasa.
+VISUALIZACAO pode consultar, mas não importar ou alterar o pagamento.
+Importação: 1 PDF por guia, até 5 MB, com conferência dos dados antes de salvar.
+Uma guia recém-importada fica Não pago. A baixa é manual (controle interno), não quitação oficial.
+
+Validação feita na cópia de 30/11/2026: instalador executado duas vezes sem duplicar as alterações;
+6 testes de lógica; parser conferido com texto extraído do PDF fornecido; sintaxe TS/TSX validada.
+Build completo, Prisma gerado, execução no navegador e integração com Neon ainda não validados.

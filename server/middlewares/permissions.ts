@@ -6,7 +6,7 @@ const map: Record<string, string> = {
   dashboard: "dashboard", demandas: "demandas", manifestos: "romaneios", romaneios: "romaneios",
   viagens: "viagens", abastecimentos: "abastecimentos", pedagios: "viagens", alertas: "dashboard",
   manutencao: "frota", pneus: "frota", financeiro: "financeiro", "centros-custo": "financeiro",
-  fechamentos: "financeiro", fiscal: "fiscal", ciots: "fiscal", cte: "fiscal",
+  fechamentos: "financeiro", fiscal: "fiscal", icms: "fiscal", ciots: "fiscal", cte: "fiscal",
   comercial: "comercial", bi: "bi", clientes: "cadastros", fornecedores: "cadastros",
   produtos: "cadastros", motoristas: "cadastros", chapas: "cadastros", veiculos: "cadastros",
   locais: "cadastros", empresa: "cadastros", cnpj: "cadastros", estoque: "cadastros",

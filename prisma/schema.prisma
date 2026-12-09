@@ -1943,3 +1943,27 @@ model PiscinaAnexo {
 
   @@map("piscina_anexos")
 }
+
+model IcmsGuia {
+  id             String   @id @default(cuid())
+  codigoBarras   String   @unique
+  contribuinte   String
+  destinatario   String   @default("")
+  referencia     String   @default("")
+  periodo        String   @default("")
+  vencimento     DateTime @db.Date
+  codigoReceita  String   @default("")
+  documentos     String   @default("") @db.Text
+  valorCentavos  Int
+  arquivoNome    String
+  pdfUrl         String   @db.Text
+  pago           Boolean  @default(false)
+  pagoEm         DateTime?
+  pagoPor        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([vencimento])
+  @@index([pago])
+  @@map("icms_guias")
+}
